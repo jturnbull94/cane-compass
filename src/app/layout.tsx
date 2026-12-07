@@ -38,6 +38,7 @@ export default function RootLayout({
             <a href="/" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Home</a>
             <a href="/quiz" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Quiz</a>
             <a href="/journal" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Journal</a>
+            <a href="/compare" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Compare</a>
           </nav>
         </header>
 

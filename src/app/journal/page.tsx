@@ -1,10 +1,9 @@
 'use client'
 
-
 import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 
-type Rum = { id: number; name: string; island: string }
+type Rum = { id: number; name: string }
 type Entry = {
   id: number
   rum_id: number
@@ -17,212 +16,162 @@ type Entry = {
 export default function Journal() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [message, setMessage] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
-
-  // --- 5. TASTING FORM STATE ---
+  const [message, setMessage] = useState('')
   const [rums, setRums] = useState<Rum[]>([])
-  const [entries, setEntries] = useState<Entry[]>([])
-    // --- 7. PASSPORT LEVEL ---
-  const totalRums = rums.length
-  const tastedCount = new Set(entries.map((e) => e.rum_id)).size
-  const passportPercent = totalRums === 0 ? 0 : Math.round((tastedCount / totalRums) * 100)
-
-  function getPassportLabel(percent: number) {
-    if (percent >= 75) return 'Master'
-    if (percent >= 50) return 'Connoisseur'
-    if (percent >= 25) return 'Voyager'
-    return 'Explorer'
-  }
-  const passportLabel = getPassportLabel(passportPercent)
-  const [selectedRumId, setSelectedRumId] = useState<string>('')
-  const [rating, setRating] = useState<number>(4)
+  const [selectedRum, setSelectedRum] = useState('')
+  const [rating, setRating] = useState(3)
   const [notes, setNotes] = useState('')
+  const [entries, setEntries] = useState<Entry[]>([])
 
-  // Check login
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      setUserEmail(data.session?.user.email ?? null)
-      setUserId(data.session?.user.id ?? null)
+      if (data.session?.user) {
+        setUserEmail(data.session.user.email || null)
+        setUserId(data.session.user.id)
+      }
     })
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUserEmail(session?.user.email ?? null)
-      setUserId(session?.user.id ?? null)
+    supabase.from('rums').select('id, name').order('name').then(({ data }) => {
+      if (data) setRums(data)
     })
-    return () => listener.subscription.unsubscribe()
   }, [])
 
-  // Load rums for the dropdown + load my entries when logged in
   useEffect(() => {
     if (!userId) return
-    async function load() {
-      const { data: rumsData } = await supabase.from('rums').select('id, name, island').order('name')
-      if (rumsData) {
-        setRums(rumsData)
-        if (!selectedRumId && rumsData.length > 0) setSelectedRumId(String(rumsData[0].id))
-      }
-      const { data: entriesData } = await supabase
-        .from('journal_entries')
-        .select('id, rating, notes, created_at, rums(name)')
-        .eq('profile_id', userId)
-        .order('created_at', { ascending: false })
-      if (entriesData) setEntries(entriesData as unknown as Entry[])
-    }
-    load()
+    supabase
+      .from('journal_entries')
+      .select('id, rum_id, rating, notes, created_at, rums(name)')
+      .eq('profile_id', userId)
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        if (data) setEntries(data as Entry[])
+      })
   }, [userId])
 
   async function handleSignUp() {
-    setLoading(true); setMessage(null)
-    const { data, error } = await supabase.auth.signUp({ email, password })
-    if (error) { setMessage('Sign up error: ' + error.message); setLoading(false); return }
-    const user = data.user
-    if (user) {
-      await supabase.from('profiles').insert({ id: user.id, display_name: email.split('@')[0] })
-    }
-    setMessage('Account created! Now click Log in.'); setLoading(false)
+    const { error } = await supabase.auth.signUp({ email, password })
+    setMessage(error ? error.message : 'Check your email to confirm, then log in.')
   }
 
   async function handleLogin() {
-    setLoading(true); setMessage(null)
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) { setMessage('Log in error: ' + error.message); setLoading(false); return }
-    const user = data.user
-    if (user) {
-      const { data: existing } = await supabase.from('profiles').select('id').eq('id', user.id).single()
-      if (!existing) await supabase.from('profiles').insert({ id: user.id, display_name: email.split('@')[0] })
+    if (error) { setMessage(error.message); return }
+    if (data.user) {
+      setUserEmail(data.user.email || null)
+      setUserId(data.user.id)
+      // Ensure profile exists
+      await supabase.from('profiles').upsert({
+        id: data.user.id,
+        display_name: (data.user.email || '').split('@')[0],
+      })
+      setMessage('Logged in!')
     }
-    setMessage('Logged in!'); setLoading(false)
   }
 
   async function handleLogout() {
     await supabase.auth.signOut()
-    setMessage('Logged out.')
-    setEntries([])
+    setUserEmail(null); setUserId(null); setEntries([]); setMessage('Logged out.')
   }
 
-  // --- SAVE TASTING ---
-  async function handleSaveTasting() {
-    if (!userId) { setMessage('Log in first.'); return }
-    if (!selectedRumId) { setMessage('Pick a rum first.'); return }
-
-    setLoading(true); setMessage(null)
-
+  async function handleSaveTasting(e: React.FormEvent) {
+    e.preventDefault()
+    if (!userId || !selectedRum) { setMessage('Pick a rum first.'); return }
     const { data, error } = await supabase
       .from('journal_entries')
-      .insert({
-        profile_id: userId,
-        rum_id: Number(selectedRumId),
-        rating: rating,
-        notes: notes,
-      })
+      .insert({ profile_id: userId, rum_id: Number(selectedRum), rating, notes: notes || null })
       .select('id, rum_id, rating, notes, created_at, rums(name)')
       .single()
-
-    if (error) {
-      setMessage('Save error: ' + error.message)
-    } else {
-      setMessage('Tasting saved!')
-      setNotes('')
-      if (data) setEntries((prev) => [data as unknown as Entry, ...prev])
-    }
-    setLoading(false)
+    if (error) { setMessage(error.message); return }
+    if (data) setEntries([data as Entry, ...entries])
+    setNotes(''); setRating(3); setMessage('Tasting saved!')
   }
 
-  // NOT LOGGED IN - show login form
+  // --- PASSPORT ---
+  const totalRums = rums.length
+  const tastedCount = new Set(entries.map((e) => e.rum_id)).size
+  const passportPercent = totalRums === 0 ? 0 : Math.round((tastedCount / totalRums) * 100)
+  function getPassportLabel(p: number) {
+    if (p >= 75) return 'Master'
+    if (p >= 50) return 'Connoisseur'
+    if (p >= 25) return 'Voyager'
+    return 'Explorer'
+  }
+  const passportLabel = getPassportLabel(passportPercent)
+
+  const inputStyle = {
+    width: '100%', padding: 12, marginTop: 8, borderRadius: 6,
+    border: '1px solid #A97B3F', fontFamily: 'DM Sans, sans-serif', fontSize: 16, background: '#FFFDF8',
+  } as React.CSSProperties
+
   if (!userEmail) {
     return (
-      <main style={{ padding: 24, fontFamily: 'sans-serif', maxWidth: 600 }}>
-        <h1>My Journal</h1>
-        <p>Log in to save rums you&apos;ve tried.</p>
-        <div style={{ border: '1px solid #ddd', padding: 20, borderRadius: 8 }}>
-          <div style={{ marginBottom: 16 }}>
-            <label><strong>Email</strong></label><br />
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" style={{ padding: 10, width: '100%', marginTop: 6, boxSizing: 'border-box' }} />
+      <div>
+        <p style={{ letterSpacing: '0.3em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 13, fontWeight: 700 }}>My Journal</p>
+        <h1 style={{ fontSize: 44, margin: '12px 0' }}>Log your tastings.</h1>
+        <p style={{ opacity: 0.85 }}>Log in to save tastings and build your passport.</p>
+        <div className="card" style={{ maxWidth: 480 }}>
+          <label style={{ fontWeight: 700 }}>Email</label>
+          <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" style={inputStyle} />
+          <label style={{ fontWeight: 700, display: 'block', marginTop: 16 }}>Password</label>
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" style={inputStyle} />
+          <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
+            <button onClick={handleLogin} style={{ flex: 1, background: '#142733', color: '#F3EBDD', padding: 12, borderRadius: 6, fontWeight: 700 }}>Log in</button>
+            <button onClick={handleSignUp} style={{ flex: 1, background: 'transparent', color: '#142733', border: '1px solid #A97B3F', padding: 12, borderRadius: 6, fontWeight: 700 }}>Sign up</button>
           </div>
-          <div style={{ marginBottom: 16 }}>
-            <label><strong>Password</strong></label><br />
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" style={{ padding: 10, width: '100%', marginTop: 6, boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={handleSignUp} disabled={loading} style={{ padding: '10px 16px', cursor: 'pointer', flex: 1 }}>Sign up</button>
-            <button onClick={handleLogin} disabled={loading} style={{ padding: '10px 16px', cursor: 'pointer', flex: 1, background: '#111', color: '#fff' }}>Log in</button>
-          </div>
-          {message && <p style={{ marginTop: 16, background: '#f5f5f5', padding: 12, borderRadius: 6 }}>{message}</p>}
+          {message && <p style={{ marginTop: 12 }}>{message}</p>}
         </div>
-      </main>
+      </div>
     )
   }
 
-  // LOGGED IN - show tasting form + my entries
   return (
-    <main style={{ padding: 24, fontFamily: 'sans-serif', maxWidth: 700 }}>
-      <h1>My Journal</h1>
-      <p>Logged in as <strong>{userEmail}</strong></p>
-      <button onClick={handleLogout} style={{ padding: '8px 12px', cursor: 'pointer', marginBottom: 20 }}>Log out</button>
+    <div>
+      <p style={{ letterSpacing: '0.3em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 13, fontWeight: 700 }}>My Journal</p>
+      <h1 style={{ fontSize: 44, margin: '12px 0 8px' }}>Welcome back.</h1>
+      <p>Logged in as <strong>{userEmail}</strong> — <button onClick={handleLogout} style={{ background: 'none', border: 'none', color: '#142733', textDecoration: 'underline', cursor: 'pointer', fontWeight: 700 }}>Log out</button></p>
 
       {/* PASSPORT */}
-      <div style={{ border: '2px solid #111', padding: 20, borderRadius: 8, marginBottom: 24, background: '#f9f9f9' }}>
-        <h2 style={{ marginTop: 0 }}>🛂 Your Passport — {passportLabel}</h2>
-        <p style={{ fontSize: 32, margin: '8px 0' }}>{passportPercent}%</p>
-        <p>{tastedCount} of {totalRums} rums tasted</p>
-
-        {/* Progress bar */}
-        <div style={{ background: '#ddd', height: 12, borderRadius: 6, overflow: 'hidden' }}>
-          <div style={{ background: '#111', height: 12, width: `${passportPercent}%` }} />
+      <div className="card" style={{ border: '2px solid #142733' }}>
+        <p style={{ letterSpacing: '0.2em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 12, fontWeight: 700, margin: 0 }}>🛂 Your Passport — {passportLabel}</p>
+        <p style={{ fontSize: 40, margin: '8px 0', fontFamily: 'Cormorant Garamond, serif', fontWeight: 600 }}>{passportPercent}%</p>
+        <p style={{ margin: '0 0 12px' }}>{tastedCount} of {totalRums} rums tasted</p>
+        <div style={{ background: '#F3EBDD', height: 12, borderRadius: 6, overflow: 'hidden' }}>
+          <div style={{ background: '#A97B3F', height: 12, width: `${passportPercent}%` }} />
         </div>
-
-        <p style={{ fontSize: 13, marginBottom: 0 }}>
-          0–24% Explorer • 25–49% Voyager • 50–74% Connoisseur • 75%+ Master
-        </p>
-      </div>
-      
-      {/* TASTING FORM */}
-      <div style={{ border: '1px solid #ddd', padding: 20, borderRadius: 8, marginBottom: 24 }}>
-        <h2 style={{ marginTop: 0 }}>Log a tasting</h2>
-
-        <div style={{ marginBottom: 16 }}>
-          <label><strong>Which rum?</strong></label><br />
-          <select value={selectedRumId} onChange={(e) => setSelectedRumId(e.target.value)} style={{ padding: 10, width: '100%', marginTop: 6 }}>
-            {rums.map((rum) => (
-              <option key={rum.id} value={rum.id}>{rum.name} — {rum.island}</option>
-            ))}
-          </select>
-        </div>
-
-        <div style={{ marginBottom: 16 }}>
-          <label><strong>Rating: {rating} / 5</strong></label><br />
-          <input type="range" min={1} max={5} value={rating} onChange={(e) => setRating(Number(e.target.value))} style={{ width: '100%' }} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}><span>1 — Not for me</span><span>5 — Loved it</span></div>
-        </div>
-
-        <div style={{ marginBottom: 16 }}>
-          <label><strong>What did you taste?</strong></label><br />
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Banana, caramel, funky, smooth..." rows={3} style={{ padding: 10, width: '100%', marginTop: 6, boxSizing: 'border-box' }} />
-        </div>
-
-        <button onClick={handleSaveTasting} disabled={loading} style={{ padding: '12px 20px', cursor: 'pointer', background: '#111', color: '#fff', border: 'none', width: '100%' }}>
-          {loading ? 'Saving…' : 'Save tasting'}
-        </button>
-
-        {message && <p style={{ marginTop: 12, background: '#f5f5f5', padding: 12, borderRadius: 6 }}>{message}</p>}
+        <p style={{ fontSize: 13, margin: '12px 0 0', opacity: 0.8 }}>0–24% Explorer • 25–49% Voyager • 50–74% Connoisseur • 75%+ Master</p>
       </div>
 
-      {/* MY ENTRIES */}
-      <h2>My tastings ({entries.length})</h2>
+      {/* LOG A TASTING */}
+      <form onSubmit={handleSaveTasting} className="card" style={{ marginTop: 20 }}>
+        <h2 style={{ fontSize: 28, margin: '0 0 12px' }}>Log a tasting</h2>
+        <label style={{ fontWeight: 700 }}>Which rum?</label>
+        <select value={selectedRum} onChange={(e) => setSelectedRum(e.target.value)} style={inputStyle}>
+          <option value="">— Pick a rum —</option>
+          {rums.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
+        <label style={{ fontWeight: 700, display: 'block', marginTop: 16 }}>Rating — {rating}/5</label>
+        <input type="range" min={1} max={5} value={rating} onChange={(e) => setRating(Number(e.target.value))} style={{ width: '100%', accentColor: '#142733' }} />
+        <label style={{ fontWeight: 700, display: 'block', marginTop: 12 }}>Notes</label>
+        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Funky, oaky, vanilla..." rows={3} style={inputStyle} />
+        <button type="submit" style={{ background: '#142733', color: '#F3EBDD', padding: '14px 28px', borderRadius: 6, fontWeight: 700, width: '100%', marginTop: 16 }}>Save tasting</button>
+        {message && <p style={{ marginTop: 12 }}>{message}</p>}
+      </form>
+
+      {/* PAST TASTINGS */}
+      <h2 style={{ fontSize: 32, marginTop: 32 }}>My tastings ({entries.length})</h2>
       {entries.length === 0 && <p>No tastings yet — log your first one above.</p>}
-      <ul style={{ listStyle: 'none', padding: 0 }}>
+      <div style={{ display: 'grid', gap: 12 }}>
         {entries.map((entry) => (
-          <li key={entry.id} style={{ borderBottom: '1px solid #ddd', padding: '16px 0' }}>
-            <strong>{entry.rums?.name || 'Unknown rum'}</strong> — {'⭐'.repeat(entry.rating)} ({entry.rating}/5)
+          <div key={entry.id} className="card">
+            <strong style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 22 }}>{entry.rums?.name}</strong>
+            <span> — {'⭐'.repeat(entry.rating)} ({entry.rating}/5)</span>
             <br />
-            {entry.notes}
-            <br />
-            <span style={{ fontSize: 12, color: '#666' }}>{new Date(entry.created_at).toLocaleDateString('en-GB')}</span>
-          </li>
+            {entry.notes && <span>{entry.notes}<br /></span>}
+            <span style={{ fontSize: 13, opacity: 0.7 }}>{new Date(entry.created_at).toLocaleDateString('en-GB')}</span>
+          </div>
         ))}
-      </ul>
-    </main>
+      </div>
+    </div>
   )
 }

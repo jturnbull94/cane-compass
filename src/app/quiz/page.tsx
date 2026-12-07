@@ -1,180 +1,167 @@
 'use client'
 
-
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 
 type Rum = {
   id: number
   name: string
-  island: string
-  funk: number
-  sweetness: string
-  oak: number
-  flavours: string[]
-  price: number
-  abv: number
-  best_serve: string
-  description: string
+  island: string | null
+  funk: number | null
+  sweetness: string | null
+  oak: number | null
+  abv: number | null
+  best_serve: string | null
 }
 
-type ScoredRum = Rum & { score: number }
+type Result = Rum & { score: number }
 
 export default function Quiz() {
-  const [allRums, setAllRums] = useState<Rum[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [rums, setRums] = useState<Rum[]>([])
+  const [island, setIsland] = useState('Any')
+  const [funk, setFunk] = useState(3)
+  const [sweetness, setSweetness] = useState('medium')
+  const [occasion, setOccasion] = useState('sipping')
+  const [results, setResults] = useState<Result[]>([])
+  const [hasSearched, setHasSearched] = useState(false)
+  const [islands, setIslands] = useState<string[]>([])
 
-  const [island, setIsland] = useState<string>('Any')
-  const [funk, setFunk] = useState<number>(3)
-  const [sweetness, setSweetness] = useState<string>('medium')
-  const [occasion, setOccasion] = useState<string>('sipping')
-
-  // 1. Fetch ALL rums once - no filtering in Supabase anymore
   useEffect(() => {
-    async function loadRums() {
-      setLoading(true)
-      setError(null)
-      const { data, error } = await supabase.from('rums').select('*').order('name')
-      if (error) {
-        setError(error.message)
-        setAllRums([])
-      } else {
-        setAllRums(data || [])
+    async function load() {
+      const { data } = await supabase.from('rums').select('*').order('name')
+      if (data) {
+        setRums(data)
+        const unique = Array.from(new Set(data.map((r: Rum) => r.island).filter(Boolean))) as string[]
+        setIslands(unique)
       }
-      setLoading(false)
     }
-    loadRums()
+    load()
   }, [])
 
-  // 2. SCORE + SORT in the browser - this is the new bit
-  const scoredRums: ScoredRum[] = useMemo(() => {
-    return allRums
-      .map((rum) => {
-        let score = 0
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault()
 
-        // +1 if island matches - or if they said "Any", everyone gets it
-        if (island === 'Any' || rum.island === island) score += 1
+    const scored = rums.map((rum) => {
+      let score = 0
+      if (island !== 'Any' && rum.island === island) score++
+      if (rum.funk !== null && Math.abs(rum.funk - funk) <= 1) score++
+      if (rum.sweetness === sweetness) score++
+      // occasion is a hint for best_serve, not a hard filter
+      return { ...rum, score }
+    })
 
-        // +1 if funk is within 1
-        // e.g. they pick 4, rum is 3, 4 or 5 = +1
-        if (Math.abs(rum.funk - funk) <= 1) score += 1
+    scored.sort((a, b) => b.score - a.score)
+    // Show top 3, or all 3/3 if there are any
+    const top = scored.filter((r) => r.score === 3)
+    setResults(top.length > 0 ? top.slice(0, 3) : scored.slice(0, 3))
+    setHasSearched(true)
+  }
 
-        // +1 if sweetness matches exactly
-        if (rum.sweetness === sweetness) score += 1
+  const selectStyle = {
+    width: '100%',
+    padding: 12,
+    marginTop: 8,
+    borderRadius: 6,
+    border: '1px solid #A97B3F',
+    fontFamily: 'DM Sans, sans-serif',
+    fontSize: 16,
+    background: '#FFFDF8',
+  } as React.CSSProperties
 
-        return { ...rum, score }
-      })
-      // Highest score first
-      .sort((a, b) => b.score - a.score)
-  }, [allRums, island, funk, sweetness])
-
-  // --- 6. EMPTY STATE LOGIC ---
-  const perfectMatches = scoredRums.filter((r) => r.score === 3)
-  const hasPerfectMatch = perfectMatches.length > 0
-  const closestMatches = scoredRums.filter((r) => r.score < 3).slice(0, 3)
+  const labelStyle = {
+    fontWeight: 700,
+    color: '#142733',
+    fontSize: 16,
+  } as React.CSSProperties
 
   return (
-    <main style={{ padding: 24, fontFamily: 'sans-serif', maxWidth: 700 }}>
-      <h1>Find Your Rum</h1>
-      <p>Answer 4 questions — we&apos;ll rank every rum for you.</p>
+    <div>
+      <p style={{ letterSpacing: '0.3em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 13, fontWeight: 700, margin: 0 }}>
+        Help me choose
+      </p>
+      <h1 style={{ fontSize: 44, margin: '12px 0 8px' }}>Which rum is for you?</h1>
+      <p style={{ fontSize: 18, opacity: 0.85, marginBottom: 24 }}>
+        Start with your taste and budget. We&apos;ll find your match.
+      </p>
 
-      <div style={{ border: '1px solid #ddd', padding: 20, borderRadius: 8, marginBottom: 24 }}>
-        <div style={{ marginBottom: 20 }}>
-          <label><strong>1. Which island?</strong></label>
-          <br />
-          <select value={island} onChange={(e) => setIsland(e.target.value)} style={{ padding: 8, width: '100%', marginTop: 6 }}>
+      <form onSubmit={handleSearch} style={{ display: 'grid', gap: 16 }}>
+        {/* ISLAND */}
+        <div className="card">
+          <label style={labelStyle}>Which island do you fancy?</label>
+          <select value={island} onChange={(e) => setIsland(e.target.value)} style={selectStyle}>
             <option value="Any">Any island — surprise me</option>
-            <option value="Jamaica">Jamaica</option>
-            <option value="Barbados">Barbados</option>
-            <option value="Guyana">Guyana</option>
-            <option value="Cuba">Cuba</option>
-            <option value="Venezuela">Venezuela</option>
+            {islands.map((i) => (
+              <option key={i} value={i}>{i}</option>
+            ))}
           </select>
         </div>
 
-        <div style={{ marginBottom: 20 }}>
-          <label><strong>2. How funky do you like it?</strong></label>
-          <br />
-          <input type="range" min={1} max={5} value={funk} onChange={(e) => setFunk(Number(e.target.value))} style={{ width: '100%' }} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-            <span>1 — Clean & smooth</span>
-            <strong>Funk: {funk} / 5</strong>
-            <span>5 — Full funk</span>
+        {/* FUNK */}
+        <div className="card">
+          <label style={labelStyle}>How funky? — {funk}/5</label>
+          <p style={{ fontSize: 14, opacity: 0.7, margin: '4px 0' }}>1 = clean & smooth, 5 = full-on Jamaican funk</p>
+          <input
+            type="range"
+            min={1}
+            max={5}
+            value={funk}
+            onChange={(e) => setFunk(Number(e.target.value))}
+            style={{ width: '100%', marginTop: 8, accentColor: '#142733' }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, opacity: 0.7 }}>
+            <span>1 — Clean</span><span>3 — Balanced</span><span>5 — Funky</span>
           </div>
         </div>
 
-        <div style={{ marginBottom: 20 }}>
-          <label><strong>3. How sweet?</strong></label>
-          <br />
-          <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-            {['low', 'medium', 'high'].map((level) => (
-              <button key={level} onClick={() => setSweetness(level)} style={{ padding: '8px 16px', borderRadius: 20, cursor: 'pointer', background: sweetness === level ? '#111' : '#fff', color: sweetness === level ? '#fff' : '#111', border: '1px solid #111', textTransform: 'capitalize' }}>
-                {level}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label><strong>4. What&apos;s it for?</strong></label>
-          <br />
-          <select value={occasion} onChange={(e) => setOccasion(e.target.value)} style={{ padding: 8, width: '100%', marginTop: 6 }}>
-            <option value="sipping">Sipping neat / on ice</option>
-            <option value="mixing">Mixing cocktails</option>
-            <option value="gifting">Gifting someone</option>
+        {/* SWEETNESS */}
+        <div className="card">
+          <label style={labelStyle}>How sweet?</label>
+          <select value={sweetness} onChange={(e) => setSweetness(e.target.value)} style={selectStyle}>
+            <option value="low">Low — dry, oaky</option>
+            <option value="medium">Medium — balanced</option>
+            <option value="high">High — sweet, rich</option>
           </select>
         </div>
-      </div>
 
-            <h2>Your matches</h2>
+        {/* OCCASION */}
+        <div className="card">
+          <label style={labelStyle}>What&apos;s it for?</label>
+          <select value={occasion} onChange={(e) => setOccasion(e.target.value)} style={selectStyle}>
+            <option value="sipping">Sipping — neat / on ice</option>
+            <option value="mixing">Mixing — cocktails</option>
+            <option value="gifting">Gifting — something special</option>
+          </select>
+        </div>
 
-      {loading && <p>Loading…</p>}
-      {!loading && error && <p style={{ color: 'red' }}>Error: {error}</p>}
+        <button type="submit" style={{ background: '#142733', color: '#F3EBDD', padding: '14px 28px', borderRadius: 6, fontSize: 16, fontWeight: 700, width: '100%' }}>
+          Find my rum →
+        </button>
+      </form>
 
-      {/* CASE 1: Table really is empty */}
-      {!loading && !error && scoredRums.length === 0 && <p>No rums in the database yet.</p>}
-
-      {/* CASE 2: No perfect match - show closest */}
-      {!loading && !error && scoredRums.length > 0 && !hasPerfectMatch && (
-        <>
-          <div style={{ background: '#fff3cd', padding: 16, borderRadius: 8, marginBottom: 16 }}>
-            <strong>No exact matches — here are the closest</strong>
-            <br />
-            Nothing scored 3/3 for {island} — Funk {funk}/5 — {sweetness}. These are the next-best, ranked by how close they are.
-          </div>
-          <ul style={{ listStyle: 'none', padding: 0 }}>
-            {closestMatches.map((rum) => (
-              <li key={rum.id} style={{ borderBottom: '1px solid #ddd', padding: '16px 0' }}>
-                <strong>{rum.name}</strong>
-                <span style={{ marginLeft: 8, background: '#eee', padding: '2px 8px', borderRadius: 20, fontSize: 12 }}>{rum.score}/3 match</span>
-                <br />
-                {rum.island} — Funk: {rum.funk}/5 — Sweetness: {rum.sweetness}
-                <br />
-                Best serve: {rum.best_serve} — £{rum.price}
-              </li>
+      {/* RESULTS */}
+      {hasSearched && (
+        <div style={{ marginTop: 32 }}>
+          <h2 style={{ fontSize: 32, margin: '0 0 16px' }}>Your matches</h2>
+          {results.length === 0 && <p>No matches — try loosening your filters.</p>}
+          <div style={{ display: 'grid', gap: 16 }}>
+            {results.map((rum) => (
+              <div key={rum.id} className="card">
+                <p style={{ letterSpacing: '0.2em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 12, fontWeight: 700, margin: 0 }}>
+                  {rum.island} — {rum.score}/3 match
+                </p>
+                <h3 style={{ fontSize: 26, margin: '8px 0' }}>{rum.name}</h3>
+                <p style={{ textTransform: 'capitalize', margin: '4px 0' }}>
+                  Sweetness: {rum.sweetness} • Funk: {rum.funk}/5 • ABV: {rum.abv}%
+                </p>
+                {rum.best_serve && <p style={{ fontStyle: 'italic', margin: '4px 0 0' }}>Best for: {rum.best_serve}</p>}
+              </div>
             ))}
-          </ul>
-        </>
+          </div>
+          <p style={{ fontSize: 14, opacity: 0.7, marginTop: 12 }}>
+            Showing closest matches for: {island === 'Any' ? 'any island' : island}, funk {funk}, {sweetness} sweetness, for {occasion}.
+          </p>
+        </div>
       )}
-
-      {/* CASE 3: We DO have perfect matches */}
-      {!loading && !error && hasPerfectMatch && (
-        <ul style={{ listStyle: 'none', padding: 0 }}>
-          {perfectMatches.map((rum) => (
-            <li key={rum.id} style={{ borderBottom: '1px solid #ddd', padding: '16px 0' }}>
-              <strong>{rum.name}</strong>
-              <span style={{ marginLeft: 8, background: '#111', color: '#fff', padding: '2px 8px', borderRadius: 20, fontSize: 12 }}>3/3 match</span>
-              <br />
-              {rum.island} — Funk: {rum.funk}/5 — Sweetness: {rum.sweetness}
-              <br />
-              Best serve: {rum.best_serve} — £{rum.price}
-              <br />
-              <span>⭐ Perfect match</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </main>
+    </div>
   )
 }

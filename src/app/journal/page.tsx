@@ -10,7 +10,7 @@ type Entry = {
   rating: number
   notes: string | null
   created_at: string
-  rums: { name: string } | null
+  rums: { name: string }[] | { name: string } | null
 }
 
 export default function Journal() {
@@ -164,7 +164,7 @@ export default function Journal() {
       <div style={{ display: 'grid', gap: 12 }}>
         {entries.map((entry) => (
           <div key={entry.id} className="card">
-            <strong style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 22 }}>{entry.rums?.name}</strong>
+            <strong style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 22 }}>{Array.isArray(entry.rums) ? entry.rums[0]?.name : entry.rums?.name}</strong>
             <span> — {'⭐'.repeat(entry.rating)} ({entry.rating}/5)</span>
             <br />
             {entry.notes && <span>{entry.notes}<br /></span>}

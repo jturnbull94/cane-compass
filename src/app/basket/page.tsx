@@ -93,9 +93,26 @@ export default function Basket() {
       </div>
 
       <div style={{ marginTop: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <button onClick={clearBasket} style={{ background: '#F3EBDD', color: '#142733', border: '1px solid #142733', padding: '10px 16px', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>
-          Clear basket
-        </button>
+       <button
+  onClick={async () => {
+    const lineItems = rums.map((rum) => ({
+      name: rum.name,
+      priceInPence: Math.round(Number(rum.price) * 100),
+      quantity: counts[rum.id] || 1,
+    }))
+    const res = await fetch('/api/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lineItems }),
+    })
+    const data = await res.json()
+    if (data.url) window.location.href = data.url
+    else alert(data.error || 'Checkout failed')
+  }}
+  style={{ marginTop: 16, width: '100%', background: '#142733', color: '#F3EBDD', padding: '14px', borderRadius: 6, fontWeight: 700, fontSize: 16, cursor: 'pointer' }}
+>
+  Checkout with Stripe →
+</button>
         <p style={{ fontSize: 24, fontWeight: 700 }}>Total: £{total.toFixed(2)}</p>
       </div>
 

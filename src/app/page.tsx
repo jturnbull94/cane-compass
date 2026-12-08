@@ -1,94 +1,68 @@
-'use client'
-
-import { useEffect, useState } from 'react'
-import { supabase } from '../../lib/supabase'
-
-type Rum = {
-  id: number
-  name: string
-  island: string | null
-  funk: number | null
-  sweetness: string | null
-  oak: number | null
-  abv: number | null
-  best_serve: string | null
-}
+import Link from 'next/link'
 
 export default function Home() {
-  const [rums, setRums] = useState<Rum[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    async function loadRums() {
-      const { data, error } = await supabase
-        .from('rums')
-        .select('*')
-        .order('name')
-
-      if (error) setError(error.message)
-      else setRums(data || [])
-      setLoading(false)
-    }
-    loadRums()
-  }, [])
-
-  if (loading) return <p>Loading rums...</p>
-  if (error) return <p style={{ color: 'red' }}>Error loading rums: {error}</p>
-
   return (
     <div>
-      {/* HERO */}
-      <div style={{ textAlign: 'center', padding: '48px 16px 32px' }}>
-        <img src="/logo-full.png" alt="Cane Compass" style={{ maxWidth: 320, width: '100%', height: 'auto', marginBottom: 16 }} />
-        <p style={{ letterSpacing: '0.3em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 13, fontWeight: 700, margin: 0 }}>
-          Discover Caribbean Rum
+      <div style={{
+        background: '#142733', color: '#F3EBDD', borderRadius: 16,
+        padding: '56px 32px', textAlign: 'center', marginBottom: 32,
+      }}>
+        <p style={{ letterSpacing: '0.35em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 13, fontWeight: 700, margin: 0 }}>
+          UK Rum Shop • Est. Darlington
         </p>
-        <h1 style={{ fontSize: 52, margin: '12px 0', lineHeight: 1.1 }}>
-          Find your next favourite rum.
+        <h1 style={{ fontSize: 64, margin: '16px 0 12px', lineHeight: 1 }}>
+          Find your rum.<br />Tell its story.
         </h1>
-        <p style={{ fontSize: 18, maxWidth: 600, margin: '0 auto 24px', opacity: 0.85 }}>
-          A carefully chosen collection, with stories and tasting notes to help you explore.
+        <p style={{ fontSize: 18, opacity: 0.85, maxWidth: 560, margin: '0 auto 28px', lineHeight: 1.6 }}>
+          A carefully chosen collection of Caribbean rum — with flavours, stills, and serves, not just bottles.
+          Take the quiz, taste it, log it in your journal.
         </p>
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <a href="/quiz" style={{ background: '#142733', color: '#F3EBDD', padding: '14px 28px', borderRadius: 6, textDecoration: 'none', fontWeight: 600 }}>
-            Help me choose →
-          </a>
-          <a href="#rums" style={{ background: 'transparent', color: '#142733', border: '1px solid #A97B3F', padding: '14px 28px', borderRadius: 6, textDecoration: 'none', fontWeight: 600 }}>
-            Shop rum
-          </a>
+          <Link href="/shop" style={{ background: '#A97B3F', color: '#142733', padding: '14px 28px', borderRadius: 8, fontWeight: 700, textDecoration: 'none', fontSize: 16 }}>
+            Shop rum →
+          </Link>
+          <Link href="/quiz" style={{ background: 'transparent', color: '#F3EBDD', padding: '14px 28px', borderRadius: 8, fontWeight: 700, textDecoration: 'none', fontSize: 16, border: '1px solid #F3EBDD' }}>
+            Take the quiz
+          </Link>
         </div>
       </div>
 
-      {/* RUM GRID */}
-      <h2 id="rums" style={{ fontSize: 32, marginTop: 40 }}>Start your exploration</h2>
-      <p style={{ opacity: 0.8 }}>{rums.length} rums in the collection</p>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20, marginTop: 20 }}>
-        {rums.map((rum) => (
-          <div key={rum.id} className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-            <p style={{ letterSpacing: '0.2em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 12, fontWeight: 700, margin: 0 }}>
-              {rum.island || 'Caribbean'}
-            </p>
-            <h3 style={{ fontSize: 26, margin: '8px 0' }}>{rum.name}</h3>
-            <p style={{ fontSize: 14, margin: '4px 0', opacity: 0.85 }}>
-              Funk: {'●'.repeat(rum.funk || 0)}{'○'.repeat(5 - (rum.funk || 0))} &nbsp;•&nbsp;
-              Oak: {'●'.repeat(rum.oak || 0)}{'○'.repeat(5 - (rum.oak || 0))}
-            </p>
-            <p style={{ fontSize: 14, margin: '4px 0', opacity: 0.85, textTransform: 'capitalize' }}>
-              Sweetness: {rum.sweetness || '—'} &nbsp;•&nbsp; ABV: {rum.abv ? `${rum.abv}%` : '—'}
-            </p>
-            {rum.best_serve && (
-              <p style={{ fontSize: 14, margin: '4px 0 16px', fontStyle: 'italic' }}>
-                Best for: {rum.best_serve}
-              </p>
-            )}
-            <a href="/quiz" style={{ marginTop: 'auto', color: '#142733', fontWeight: 700, textDecoration: 'none' }}>
-              Find your match →
-            </a>
-          </div>
-        ))}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 20 }}>
+        <div className="card">
+          <h2 style={{ fontSize: 28 }}>Shop</h2>
+          <p style={{ opacity: 0.85 }}>14 rums, 2 glasses, 2 gift sets. Real stock, real prices, real flavours.</p>
+          <Link href="/shop" style={{ fontWeight: 700 }}>Browse Shop →</Link>
+        </div>
+        <div className="card">
+          <h2 style={{ fontSize: 28 }}>Quiz</h2>
+          <p style={{ opacity: 0.85 }}>Island, funk, sweetness, occasion. We&apos;ll match you to your rum in 30 seconds.</p>
+          <Link href="/quiz" style={{ fontWeight: 700 }}>Take the Quiz →</Link>
+        </div>
+        <div className="card">
+          <h2 style={{ fontSize: 28 }}>Journal</h2>
+          <p style={{ opacity: 0.85 }}>Taste it, rate it, remember it. Build your Rum Passport — Explorer to Master.</p>
+          <Link href="/journal" style={{ fontWeight: 700 }}>Open Journal →</Link>
+        </div>
+        <div className="card">
+          <h2 style={{ fontSize: 28 }}>Compare</h2>
+          <p style={{ opacity: 0.85 }}>Pot vs Wooden vs Column still. Funk, sweetness, oak — side by side.</p>
+          <Link href="/compare" style={{ fontWeight: 700 }}>Compare Rums →</Link>
+        </div>
+        <div className="card">
+          <h2 style={{ fontSize: 28 }}>Cocktails</h2>
+          <p style={{ opacity: 0.85 }}>Daiquiri, Rum Punch, Old Fashioned, Neat. Recipes + which rum is best for each.</p>
+          <Link href="/cocktails" style={{ fontWeight: 700 }}>Make a Cocktail →</Link>
+        </div>
+        <div className="card" style={{ background: '#142733', color: '#F3EBDD' }}>
+          <h2 style={{ fontSize: 28, color: '#F3EBDD' }}>Gift Sets</h2>
+          <p style={{ opacity: 0.85 }}>Not sure? Gift a tasting set. Coming to Shop next.</p>
+          <Link href="/shop" style={{ fontWeight: 700, color: '#C9A86A' }}>Shop Gifts →</Link>
+        </div>
       </div>
+
+      <p style={{ textAlign: 'center', fontSize: 13, opacity: 0.6, marginTop: 32 }}>
+        Please drink responsibly. You must be 18+ to purchase alcohol.
+      </p>
     </div>
   )
 }

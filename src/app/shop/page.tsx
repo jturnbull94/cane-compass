@@ -33,8 +33,6 @@ export default function Shop() {
         if (data) setRums(data)
         setLoading(false)
       })
-
-    // Load basket from browser
     const saved = localStorage.getItem('cane-compass-basket')
     if (saved) setBasket(JSON.parse(saved))
   }, [])
@@ -60,49 +58,58 @@ export default function Shop() {
         {rums.map((rum) => {
           const inStock = (rum.stock_quantity || 0) > 0
           return (
-            <div key={rum.id} className="card" style={{ display: 'flex', flexDirection: 'column', opacity: inStock ? 1 : 0.6 }}>
-              <p style={{ letterSpacing: '0.2em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 12, fontWeight: 700, margin: 0 }}>
-                {rum.island || 'Caribbean'} {rum.brand ? `• ${rum.brand}` : ''}
-              </p>
-              <h3 style={{ fontSize: 26, margin: '8px 0' }}>{rum.name}</h3>
-              <p style={{ fontSize: 14, margin: '4px 0', opacity: 0.85 }}>
-                {rum.still || ''}{rum.abv ? ` • ${rum.abv}% ABV` : ''}
-              </p>
-              {rum.flavours && rum.flavours.length > 0 && (
-                <p style={{ fontSize: 14, margin: '4px 0' }}>
-                  <strong>Flavours:</strong> {rum.flavours.join(', ')}
+            <div key={rum.id} className="card" style={{ display: 'flex', flexDirection: 'column', opacity: inStock ? 1 : 0.6, padding: 0, overflow: 'hidden' }}>
+              <div style={{ background: '#142733', color: '#F3EBDD', padding: '28px 20px 20px', textAlign: 'center' }}>
+                <p style={{ letterSpacing: '0.25em', textTransform: 'uppercase', color: '#C9A86A', fontSize: 11, fontWeight: 700, margin: 0 }}>
+                  {rum.island || 'Caribbean'}
                 </p>
-              )}
-              {rum.best_serve && (
-                <p style={{ fontSize: 14, margin: '4px 0', fontStyle: 'italic' }}>
-                  Best for: {rum.best_serve}
+                <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 32, margin: '8px 0 0', lineHeight: 1.1 }}>
+                  {rum.name}
                 </p>
-              )}
-              {rum.description && (
-                <p style={{ fontSize: 14, margin: '8px 0', opacity: 0.8, lineHeight: 1.5 }}>
-                  {rum.description.slice(0, 160)}{rum.description.length > 160 ? '…' : ''}
-                </p>
-              )}
-
-              <div style={{ marginTop: 'auto', paddingTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 26, fontWeight: 600 }}>
-                  {rum.price ? `£${Number(rum.price).toFixed(2)}` : '—'}
-                </span>
-                <span style={{ fontSize: 13, fontWeight: 700, color: inStock ? '#142733' : '#A97B3F' }}>
-                  {inStock ? 'In Stock' : 'Out of stock'}
-                </span>
               </div>
 
-              <button
-                onClick={() => addToBasket(rum.id)}
-                disabled={!inStock}
-                style={{
-                  marginTop: 12, background: inStock ? '#142733' : '#ccc',
-                  color: '#F3EBDD', padding: '12px', borderRadius: 6, fontWeight: 700, cursor: inStock ? 'pointer' : 'not-allowed',
-                }}
-              >
-                {inStock ? 'Add to Basket' : 'Out of stock'}
-              </button>
+              <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                <p style={{ fontSize: 13, margin: '0 0 6px', opacity: 0.7, letterSpacing: '0.05em', textTransform: 'uppercase', fontWeight: 700 }}>
+                  {rum.brand || ''} {rum.still ? `• ${rum.still}` : ''}{rum.abv ? ` • ${rum.abv}%` : ''}
+                </p>
+                {rum.flavours && rum.flavours.length > 0 && (
+                  <p style={{ fontSize: 14, margin: '6px 0', lineHeight: 1.5 }}>
+                    <strong style={{ color: '#A97B3F' }}>Flavours:</strong> {rum.flavours.join(', ')}
+                  </p>
+                )}
+                {rum.best_serve && (
+                  <p style={{ fontSize: 14, margin: '6px 0' }}>
+                    <span style={{ background: '#F3EBDD', padding: '4px 10px', borderRadius: 20, fontWeight: 700, fontSize: 13 }}>
+                      Best for: {rum.best_serve}
+                    </span>
+                  </p>
+                )}
+                {rum.description && (
+                  <p style={{ fontSize: 14, margin: '10px 0 0', opacity: 0.8, lineHeight: 1.6 }}>
+                    {rum.description.slice(0, 140)}{rum.description.length > 140 ? '…' : ''}
+                  </p>
+                )}
+
+                <div style={{ marginTop: 'auto', paddingTop: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(20,39,51,0.1)' }}>
+                  <span style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 28, fontWeight: 600 }}>
+                    {rum.price ? `£${Number(rum.price).toFixed(2)}` : '—'}
+                  </span>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: inStock ? '#142733' : '#A97B3F' }}>
+                    {inStock ? 'In Stock' : 'Out of stock'}
+                  </span>
+                </div>
+
+                <button
+                  onClick={() => addToBasket(rum.id)}
+                  disabled={!inStock}
+                  style={{
+                    marginTop: 12, background: inStock ? '#142733' : '#ccc',
+                    color: '#F3EBDD', padding: '12px', borderRadius: 8, fontWeight: 700, cursor: inStock ? 'pointer' : 'not-allowed', border: 'none',
+                  }}
+                >
+                  {inStock ? 'Add to Basket' : 'Out of stock'}
+                </button>
+              </div>
             </div>
           )
         })}

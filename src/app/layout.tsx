@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import "./globals.css";
+import AgeGate from '../components/AgeGate'
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
@@ -53,6 +54,7 @@ export default function RootLayout({
           <p style={{ margin: 0, fontFamily: 'Cormorant Garamond, serif', fontSize: 20 }}>CANE COMPASS — Discover Caribbean Rum</p>
           <p style={{ margin: '8px 0 0', fontSize: 13, opacity: 0.8 }}>Please drink responsibly. You must be 18+ to purchase alcohol.</p>
         </footer>
+        <AgeGate />
       </body>
     </html>
   );

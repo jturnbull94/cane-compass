@@ -10,7 +10,7 @@ export default function Contact() {
       <div className="card" style={{ marginTop: 24, maxWidth: 600 }}>
         <h2 style={{ fontSize: 28 }}>Email us</h2>
         <p style={{ lineHeight: 1.6, opacity: 0.85 }}>
-          Email: <strong>hello@canecompass.co.uk</strong><br />
+          Email: <strong>james@cane-compass.co.uk</strong><br />
           We aim to reply within 1-2 working days.
         </p>
         <p style={{ fontSize: 14, opacity: 0.8, lineHeight: 1.6 }}>

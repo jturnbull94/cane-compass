@@ -20,7 +20,7 @@ export default function Privacy() {
 
       <h2 style={{ fontSize: 28, marginTop: 24 }}>Your rights</h2>
       <p style={{ lineHeight: 1.7, opacity: 0.9 }}>
-        You can ask us to delete your email signup or your Journal data at any time — email <strong>hello@canecompass.co.uk</strong>.
+        You can ask us to delete your email signup or your Journal data at any time — email <strong>james@cane-compass.co.uk</strong>.
       </p>
     </div>
   )

@@ -18,9 +18,20 @@ type Rum = {
   abv: number | null
 }
 
+type GiftProduct = {
+  id: number
+  name: string
+  description: string | null
+  price: number | null
+  price_pence: number | null
+  stock_quantity: number | null
+  is_active: boolean | null
+}
+
 export default function Shop() {
   const [rums, setRums] = useState<Rum[]>([])
-  const [basket, setBasket] = useState<number[]>([])
+  const [gifts, setGifts] = useState<GiftProduct[]>([])
+  const [basket, setBasket] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -29,18 +40,32 @@ export default function Shop() {
       .select('id, name, island, brand, description, price, stock_quantity, is_active, still, flavours, best_serve, abv')
       .eq('is_active', true)
       .order('name')
+      .then(({ data }: any) => { if (data) setRums(data) })
+
+    supabase
+      .from('shop_products')
+      .select('*')
+      .eq('is_active', true)
+      .order('name')
       .then(({ data }: any) => {
-        if (data) setRums(data)
+        if (data) setGifts(data)
         setLoading(false)
       })
+
     const saved = localStorage.getItem('cane-compass-basket')
     if (saved) setBasket(JSON.parse(saved))
   }, [])
 
-  function addToBasket(id: number) {
-    const next = [...basket, id]
+  function addToBasket(key: string) {
+    const next = [...basket, key]
     setBasket(next)
     localStorage.setItem('cane-compass-basket', JSON.stringify(next))
+  }
+
+  function giftPrice(g: GiftProduct) {
+    if (g.price) return Number(g.price)
+    if (g.price_pence) return Number(g.price_pence) / 100
+    return 0
   }
 
   if (loading) return <p>Loading shop...</p>
@@ -54,11 +79,12 @@ export default function Shop() {
         {basket.length > 0 && <> — Basket: <strong>{basket.length} item{basket.length > 1 ? 's' : ''}</strong> <a href="/basket" style={{ color: '#142733', fontWeight: 700 }}>View basket →</a></>}
       </p>
 
+      {/* RUMS */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20, marginTop: 24 }}>
         {rums.map((rum) => {
           const inStock = (rum.stock_quantity || 0) > 0
           return (
-            <div key={rum.id} className="card" style={{ display: 'flex', flexDirection: 'column', opacity: inStock ? 1 : 0.6, padding: 0, overflow: 'hidden' }}>
+            <div key={`rum-${rum.id}`} className="card" style={{ display: 'flex', flexDirection: 'column', opacity: inStock ? 1 : 0.6, padding: 0, overflow: 'hidden' }}>
               <div style={{ background: '#142733', color: '#F3EBDD', padding: '28px 20px 20px', textAlign: 'center' }}>
                 <p style={{ letterSpacing: '0.25em', textTransform: 'uppercase', color: '#C9A86A', fontSize: 11, fontWeight: 700, margin: 0 }}>
                   {rum.island || 'Caribbean'}
@@ -67,7 +93,6 @@ export default function Shop() {
                   {rum.name}
                 </p>
               </div>
-
               <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1 }}>
                 <p style={{ fontSize: 13, margin: '0 0 6px', opacity: 0.7, letterSpacing: '0.05em', textTransform: 'uppercase', fontWeight: 700 }}>
                   {rum.brand || ''} {rum.still ? `• ${rum.still}` : ''}{rum.abv ? ` • ${rum.abv}%` : ''}
@@ -89,7 +114,6 @@ export default function Shop() {
                     {rum.description.slice(0, 140)}{rum.description.length > 140 ? '…' : ''}
                   </p>
                 )}
-
                 <div style={{ marginTop: 'auto', paddingTop: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(20,39,51,0.1)' }}>
                   <span style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 28, fontWeight: 600 }}>
                     {rum.price ? `£${Number(rum.price).toFixed(2)}` : '—'}
@@ -98,14 +122,10 @@ export default function Shop() {
                     {inStock ? 'In Stock' : 'Out of stock'}
                   </span>
                 </div>
-
                 <button
-                  onClick={() => addToBasket(rum.id)}
+                  onClick={() => addToBasket(`rum-${rum.id}`)}
                   disabled={!inStock}
-                  style={{
-                    marginTop: 12, background: inStock ? '#142733' : '#ccc',
-                    color: '#F3EBDD', padding: '12px', borderRadius: 8, fontWeight: 700, cursor: inStock ? 'pointer' : 'not-allowed', border: 'none',
-                  }}
+                  style={{ marginTop: 12, background: inStock ? '#142733' : '#ccc', color: '#F3EBDD', padding: '12px', borderRadius: 8, fontWeight: 700, cursor: inStock ? 'pointer' : 'not-allowed', border: 'none' }}
                 >
                   {inStock ? 'Add to Basket' : 'Out of stock'}
                 </button>
@@ -114,6 +134,42 @@ export default function Shop() {
           )
         })}
       </div>
+
+      {/* GIFTS & GLASSES */}
+      <h2 style={{ fontSize: 36, marginTop: 48 }}>Gifts &amp; Glasses</h2>
+      <p style={{ opacity: 0.85 }}>Perfect for gifting — or for tasting your rum properly.</p>
+      {gifts.length === 0 ? (
+        <p style={{ opacity: 0.8, marginTop: 12 }}>No gift products yet — check Supabase &gt; shop_products.</p>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20, marginTop: 20 }}>
+          {gifts.map((g) => {
+            const inStock = (g.stock_quantity ?? 1) > 0
+            const price = giftPrice(g)
+            return (
+              <div key={`gift-${g.id}`} className="card" style={{ display: 'flex', flexDirection: 'column', opacity: inStock ? 1 : 0.6, padding: 0, overflow: 'hidden' }}>
+                <div style={{ background: '#A97B3F', color: '#142733', padding: '28px 20px 20px', textAlign: 'center' }}>
+                  <p style={{ letterSpacing: '0.25em', textTransform: 'uppercase', fontSize: 11, fontWeight: 700, margin: 0 }}>Gift</p>
+                  <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 30, margin: '8px 0 0', lineHeight: 1.1 }}>{g.name}</p>
+                </div>
+                <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                  {g.description && <p style={{ fontSize: 14, margin: '0 0 12px', opacity: 0.8, lineHeight: 1.6 }}>{g.description.slice(0, 160)}</p>}
+                  <div style={{ marginTop: 'auto', paddingTop: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(20,39,51,0.1)' }}>
+                    <span style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 28, fontWeight: 600 }}>£{price.toFixed(2)}</span>
+                    <span style={{ fontSize: 13, fontWeight: 700 }}>{inStock ? 'In Stock' : 'Out of stock'}</span>
+                  </div>
+                  <button
+                    onClick={() => addToBasket(`gift-${g.id}`)}
+                    disabled={!inStock}
+                    style={{ marginTop: 12, background: inStock ? '#142733' : '#ccc', color: '#F3EBDD', padding: '12px', borderRadius: 8, fontWeight: 700, cursor: inStock ? 'pointer' : 'not-allowed', border: 'none' }}
+                  >
+                    {inStock ? 'Add to Basket' : 'Out of stock'}
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

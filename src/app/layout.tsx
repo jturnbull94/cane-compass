@@ -1,5 +1,6 @@
 import './globals.css'
 import AgeGate from '../components/AgeGate'
+import EmailSignup from '../components/EmailSignup'
 
 export const metadata = {
   title: 'Cane Compass | UK Rum Shop',
@@ -43,13 +44,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 24, margin: '0 0 6px' }}>Cane Compass</p>
               <p style={{ fontSize: 14, opacity: 0.8, margin: 0 }}>UK Rum Shop • Darlington, England</p>
               <p style={{ fontSize: 14, opacity: 0.8, margin: '6px 0 0' }}>Find your rum. Tell its story.</p>
+              <div style={{ marginTop: 16 }}>
+              <p style={{ fontSize: 14, fontWeight: 700, margin: '0 0 4px' }}>Get rum news + tastings</p>
+              <p style={{ fontSize: 13, opacity: 0.8, margin: 0 }}>New rums, cocktails, and shop drops. No spam.</p>
+              <EmailSignup source="footer" />
+</div>
             </div>
             <div style={{ fontSize: 14, lineHeight: 2 }}>
-              <a href="/shop" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Shop rum</a>
-              <a href="/quiz" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Take the quiz</a>
-              <a href="/cocktails" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Cocktails</a>
-              <a href="/journal" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Journal</a>
-            </div>
+            <a href="/shop" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Shop rum</a>
+            <a href="/quiz" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Take the quiz</a>
+            <a href="/cocktails" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Cocktails</a>
+            <a href="/journal" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Journal</a>
+            <a href="/about" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>About</a>
+            <a href="/delivery" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Delivery &amp; Returns</a>
+            <a href="/contact" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Contact</a>
+            <a href="/privacy" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Privacy</a>
+            <a href="/terms" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Terms</a>
+</div>
           </div>
           <div style={{ maxWidth: 1100, margin: '24px auto 0', paddingTop: 16, borderTop: '1px solid rgba(243,235,221,0.2)', fontSize: 12, opacity: 0.7, textAlign: 'center' }}>
             © {new Date().getFullYear()} Cane Compass. Please drink responsibly. You must be 18+ to purchase alcohol.

@@ -6,6 +6,7 @@ import { supabase } from '../../../lib/supabase'
 type Rum = {
   id: number
   name: string
+  sku: string | null
   island: string | null
   brand: string | null
   description: string | null
@@ -28,6 +29,46 @@ type GiftProduct = {
   is_active: boolean | null
 }
 
+const PHOTO_EXTS = ['jpg', 'png', 'avif', 'webp']
+
+function RumPhoto({ sku, name, island }: { sku: string | null, name: string, island: string | null }) {
+  const [extIndex, setExtIndex] = useState(0)
+  const [failed, setFailed] = useState(false)
+
+  if (!sku || failed) {
+    return (
+      <div style={{ background: '#142733', color: '#F3EBDD', padding: '28px 20px 20px', textAlign: 'center' }}>
+        <p style={{ letterSpacing: '0.25em', textTransform: 'uppercase', color: '#C9A86A', fontSize: 11, fontWeight: 700, margin: 0 }}>
+          {island || 'Caribbean'}
+        </p>
+        <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 32, margin: '8px 0 0', lineHeight: 1.1 }}>
+          {name}
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ background: '#fff', textAlign: 'center', padding: 16 }}>
+      <img
+        src={`/rum/${sku}.${PHOTO_EXTS[extIndex]}`}
+        alt={name}
+        style={{ width: '100%', height: 280, objectFit: 'contain' }}
+        onError={() => {
+          if (extIndex + 1 < PHOTO_EXTS.length) {
+            setExtIndex(extIndex + 1)
+          } else {
+            setFailed(true)
+          }
+        }}
+      />
+      <p style={{ letterSpacing: '0.25em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 11, fontWeight: 700, margin: '8px 0 0' }}>
+        {island || 'Caribbean'}
+      </p>
+    </div>
+  )
+}
+
 export default function Shop() {
   const [rums, setRums] = useState<Rum[]>([])
   const [gifts, setGifts] = useState<GiftProduct[]>([])
@@ -37,7 +78,7 @@ export default function Shop() {
   useEffect(() => {
     supabase
       .from('rums')
-      .select('id, name, island, brand, description, price, stock_quantity, is_active, still, flavours, best_serve, abv')
+      .select('id, name, sku, island, brand, description, price, stock_quantity, is_active, still, flavours, best_serve, abv')
       .eq('is_active', true)
       .order('name')
       .then(({ data }: any) => { if (data) setRums(data) })
@@ -45,8 +86,6 @@ export default function Shop() {
     supabase
       .from('shop_products')
       .select('*')
-      .eq('is_active', true)
-      .order('name')
       .then(({ data }: any) => {
         if (data) setGifts(data)
         setLoading(false)
@@ -79,20 +118,13 @@ export default function Shop() {
         {basket.length > 0 && <> — Basket: <strong>{basket.length} item{basket.length > 1 ? 's' : ''}</strong> <a href="/basket" style={{ color: '#142733', fontWeight: 700 }}>View basket →</a></>}
       </p>
 
-      {/* RUMS */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20, marginTop: 24 }}>
         {rums.map((rum) => {
           const inStock = (rum.stock_quantity || 0) > 0
           return (
             <div key={`rum-${rum.id}`} className="card" style={{ display: 'flex', flexDirection: 'column', opacity: inStock ? 1 : 0.6, padding: 0, overflow: 'hidden' }}>
-              <div style={{ background: '#142733', color: '#F3EBDD', padding: '28px 20px 20px', textAlign: 'center' }}>
-                <p style={{ letterSpacing: '0.25em', textTransform: 'uppercase', color: '#C9A86A', fontSize: 11, fontWeight: 700, margin: 0 }}>
-                  {rum.island || 'Caribbean'}
-                </p>
-                <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 32, margin: '8px 0 0', lineHeight: 1.1 }}>
-                  {rum.name}
-                </p>
-              </div>
+              <RumPhoto sku={rum.sku} name={rum.name} island={rum.island} />
+
               <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1 }}>
                 <p style={{ fontSize: 13, margin: '0 0 6px', opacity: 0.7, letterSpacing: '0.05em', textTransform: 'uppercase', fontWeight: 700 }}>
                   {rum.brand || ''} {rum.still ? `• ${rum.still}` : ''}{rum.abv ? ` • ${rum.abv}%` : ''}
@@ -135,7 +167,6 @@ export default function Shop() {
         })}
       </div>
 
-      {/* GIFTS & GLASSES */}
       <h2 style={{ fontSize: 36, marginTop: 48 }}>Gifts &amp; Glasses</h2>
       <p style={{ opacity: 0.85 }}>Perfect for gifting — or for tasting your rum properly.</p>
       {gifts.length === 0 ? (

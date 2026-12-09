@@ -86,13 +86,24 @@ export default function Basket() {
           </div>
         ))}
       </div>
-      <div style={{ marginTop: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <button onClick={clearBasket} style={{ background: '#F3EBDD', color: '#142733', border: '1px solid #142733', padding: '10px 16px', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Clear basket</button>
-        <p style={{ fontSize: 24, fontWeight: 700 }}>Total: £{total.toFixed(2)}</p>
-      </div>
+      <div style={{ marginTop: 24, borderTop: '1px solid rgba(20,39,51,0.1)', paddingTop: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+        <span>Subtotal</span>
+        <span>£{total.toFixed(2)}</span>
+        </div>
+    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+    <span>Delivery (flat rate, UK only)</span>
+    <span>£5.95</span>
+    </div>
+  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
+    <button onClick={clearBasket} style={{ background: '#F3EBDD', color: '#142733', border: '1px solid #142733', padding: '10px 16px', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Clear basket</button>
+    <p style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>Total: £{(total + 5.95).toFixed(2)}</p>
+  </div>
+</div>
       <button
         onClick={async () => {
           const lineItems = items.map((it) => ({ name: it.name, priceInPence: Math.round(it.price * 100), quantity: counts[it.key] || 1 }))
+          lineItems.push({ name: 'Delivery — Flat rate UK', priceInPence: 595, quantity: 1 })
           const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lineItems }) })
           const data = await res.json()
           if (data.url) window.location.href = data.url

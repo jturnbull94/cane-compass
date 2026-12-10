@@ -32,11 +32,13 @@ export default function CheckoutSuccess() {
         const totalPence = subtotalPence + 595
 
         await supabase.from('orders').insert({
-          items,
-          subtotal_pence: subtotalPence,
-          delivery_pence: 595,
-          total_pence: totalPence,
-        })
+        email: lastOrder.email || null,
+        items,
+        subtotal_pence: subtotalPence,
+        delivery_pence: 595,
+        total_pence: totalPence,
+        status: 'paid',
+})
 
         localStorage.setItem('cane-compass-last-order-saved', raw)
       } catch (e) {

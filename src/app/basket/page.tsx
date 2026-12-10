@@ -7,6 +7,7 @@ export default function Basket() {
   const [items, setItems] = useState<{ key: string, name: string, price: number }[]>([])
   const [keys, setKeys] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
+  const [email, setEmail] = useState('')
 
   useEffect(() => {
     const saved = localStorage.getItem('cane-compass-basket')
@@ -100,11 +101,20 @@ export default function Basket() {
     <p style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>Total: £{(total + 5.95).toFixed(2)}</p>
   </div>
 </div>
+
+<label style={{ display: 'block', marginTop: 16, fontWeight: 700, fontSize: 14 }}>Email for your order</label>
+<input
+  type="email"
+  placeholder="you@example.com"
+  value={email}
+  onChange={(e) => setEmail(e.target.value)}
+  style={{ width: '100%', padding: '12px', borderRadius: 6, border: '1px solid #142733', marginTop: 6, fontSize: 15 }}
+/>
       <button
         onClick={async () => {
           const lineItems = items.map((it) => ({ name: it.name, priceInPence: Math.round(it.price * 100), quantity: counts[it.key] || 1 }))
           lineItems.push({ name: 'Delivery — Flat rate UK', priceInPence: 595, quantity: 1 })
-          localStorage.setItem('cane-compass-last-order', JSON.stringify({ items, counts, total, savedAt: Date.now() }))
+          localStorage.setItem('cane-compass-last-order', JSON.stringify({ items, counts, total, email, savedAt: Date.now() }))
           const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lineItems }) })
           const data = await res.json()
           if (data.url) window.location.href = data.url

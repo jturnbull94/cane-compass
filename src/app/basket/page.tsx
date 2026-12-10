@@ -104,6 +104,7 @@ export default function Basket() {
         onClick={async () => {
           const lineItems = items.map((it) => ({ name: it.name, priceInPence: Math.round(it.price * 100), quantity: counts[it.key] || 1 }))
           lineItems.push({ name: 'Delivery — Flat rate UK', priceInPence: 595, quantity: 1 })
+          localStorage.setItem('cane-compass-last-order', JSON.stringify({ items, counts, total, savedAt: Date.now() }))
           const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lineItems }) })
           const data = await res.json()
           if (data.url) window.location.href = data.url

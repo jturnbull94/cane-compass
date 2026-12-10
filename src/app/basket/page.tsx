@@ -8,6 +8,7 @@ export default function Basket() {
   const [keys, setKeys] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [email, setEmail] = useState('')
+  const [emailError, setEmailError] = useState('')
 
   useEffect(() => {
     const saved = localStorage.getItem('cane-compass-basket')
@@ -102,16 +103,24 @@ export default function Basket() {
   </div>
 </div>
 
-<label style={{ display: 'block', marginTop: 16, fontWeight: 700, fontSize: 14 }}>Email for your order</label>
+<label style={{ display: 'block', marginTop: 16, fontWeight: 700, fontSize: 14 }}>Email for your order*</label>
 <input
   type="email"
-  placeholder="you@example.com"
+  placeholder="you@example.com - required"
   value={email}
   onChange={(e) => setEmail(e.target.value)}
   style={{ width: '100%', padding: '12px', borderRadius: 6, border: '1px solid #142733', marginTop: 6, fontSize: 15 }}
 />
+{emailError && (
+  <p style={{ color: '#B91C1C', fontSize: 14, fontWeight: 700, margin: '6px 0 0' }}>{emailError}</p>
+)}
       <button
         onClick={async () => {
+          if (!email.trim() || !email.includes('@')) {
+          setEmailError('Please enter your email — we need it to save your order and show it in Orders.')
+          return
+          }
+          setEmailError('')
           const lineItems = items.map((it) => ({ name: it.name, priceInPence: Math.round(it.price * 100), quantity: counts[it.key] || 1 }))
           lineItems.push({ name: 'Delivery — Flat rate UK', priceInPence: 595, quantity: 1 })
           localStorage.setItem('cane-compass-last-order', JSON.stringify({ items, counts, total, email, savedAt: Date.now() }))

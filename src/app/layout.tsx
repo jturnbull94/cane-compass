@@ -29,8 +29,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <a href="/compare" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Compare</a>
               <a href="/cocktails" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Cocktails</a>
               <a href="/journal" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Journal</a>
-              <a href="/basket" style={{ color: '#C9A86A', textDecoration: 'none' }}>Basket →</a>
               <a href="/orders" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Orders</a>
+              <a href="/basket" style={{ color: '#C9A86A', textDecoration: 'none' }}>Basket →</a>
             </nav>
           </div>
         </header>

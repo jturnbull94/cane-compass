@@ -10,7 +10,9 @@ type Entry = {
   rating: number
   notes: string | null
   created_at: string
-  rums: { name: string }[] | { name: string } | null
+  rum_name?: string
+  rum?: string
+  rums: { id?: number; name?: string; sku?: string }[] | { id?: number; name?: string; sku?: string } | null
 }
 
 export default function Journal() {
@@ -24,6 +26,7 @@ export default function Journal() {
   const [rating, setRating] = useState(3)
   const [notes, setNotes] = useState('')
   const [entries, setEntries] = useState<Entry[]>([])
+  const [filterRum, setFilterRum] = useState('All')
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -32,7 +35,7 @@ export default function Journal() {
         setUserId(data.session.user.id)
       }
     })
-    supabase.from('rums').select('id, name').order('name').then(({ data }) => {
+    supabase.from('rums').select('id, name,sku').order('name').then(({ data }) => {
       if (data) setRums(data)
     })
   }, [])
@@ -41,7 +44,7 @@ export default function Journal() {
     if (!userId) return
     supabase
       .from('journal_entries')
-      .select('id, rum_id, rating, notes, created_at, rums(name)')
+      .select('id, rum_id, rating, notes, created_at, rums(name, sku)')
       .eq('profile_id', userId)
       .order('created_at', { ascending: false })
       .then(({ data }) => {
@@ -159,17 +162,64 @@ export default function Journal() {
       </form>
 
       {/* PAST TASTINGS */}
+      <div style={{ marginTop: 24 }}>
+  <label style={{ fontWeight: 700, display: 'block', marginBottom: 8 }}>Filter by rum:</label>
+  <select value={filterRum} onChange={(e) => setFilterRum(e.target.value)} style={inputStyle}>
+    <option value="All">All rums</option>
+   {[...new Set(entries.map((entry: any) => Array.isArray(entry.rums) ? entry.rums[0]?.name : entry.rums?.name || entry.rum_name || entry.rum))].filter(Boolean).map((name: any) => (
+  <option key={String(name)} value={name}>{name}</option>
+))}
+  </select>
+</div>
       <h2 style={{ fontSize: 32, marginTop: 32 }}>My tastings ({entries.length})</h2>
       {entries.length === 0 && <p>No tastings yet — log your first one above.</p>}
       <div style={{ display: 'grid', gap: 12 }}>
-        {entries.map((entry) => (
-          <div key={entry.id} className="card">
-            <strong style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 22 }}>{Array.isArray(entry.rums) ? entry.rums[0]?.name : entry.rums?.name}</strong>
-            <span> — {'⭐'.repeat(entry.rating)} ({entry.rating}/5)</span>
-            <br />
-            {entry.notes && <span>{entry.notes}<br /></span>}
-            <span style={{ fontSize: 13, opacity: 0.7 }}>{new Date(entry.created_at).toLocaleDateString('en-GB')}</span>
-          </div>
+        {entries.filter((entry: any) => {
+  const name = Array.isArray(entry.rums) ? entry.rums[0]?.name : entry.rums?.name || entry.rum_name || entry.rum
+  return filterRum === 'All' || name === filterRum
+}).map((entry) => (
+          <div key={entry.id} className="card" style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+  {(() => {
+    const rum = Array.isArray(entry.rums) ? entry.rums[0] : entry.rums
+    const sku = rum?.sku || rum?.id
+    if (!sku) return null
+    return (
+      <img
+        src={`/rum/${sku}.jpg`}
+        alt={rum?.name || ''}
+        style={{ width: 70, height: 95, objectFit: 'contain', background: '#fff', borderRadius: 6, padding: 4, flexShrink: 0 }}
+        onError={(e: any) => {
+          const img = e.currentTarget
+          if (img.src.endsWith('.jpg')) img.src = `/rum/${sku}.png`
+          else if (img.src.endsWith('.png')) img.src = `/rum/${sku}.avif`
+          else if (img.src.endsWith('.avif')) img.src = `/rum/${sku}.webp`
+          else img.style.display = 'none'
+        }}
+      />
+    )
+  })()}
+  <div style={{ flex: 1 }}>
+    <strong style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 22 }}>
+      {Array.isArray(entry.rums) ? entry.rums[0]?.name : entry.rums?.name || entry.rum_name || entry.rum
+}
+    </strong>
+    <span> — {'★'.repeat(entry.rating)} ({entry.rating}/5)</span>
+    <br />
+    {entry.notes && <span>{entry.notes}<br /></span>}
+    <span style={{ fontSize: 13, opacity: 0.7 }}>{new Date(entry.created_at).toLocaleDateString('en-GB')}</span>
+    <br />
+    <button
+      onClick={async () => {
+        if (!confirm(`Delete tasting for ${Array.isArray(entry.rums) ? entry.rums[0]?.name : 'this rum'}?`)) return
+        await supabase.from('tastings').delete().eq('id', entry.id)
+        setEntries((prev: any) => prev.filter((x: any) => x.id !== entry.id))
+      }}
+      style={{ background: 'none', border: 'none', color: '#B91C1C', fontWeight: 700, cursor: 'pointer', padding: 0, marginTop: 6, fontSize: 14 }}
+    >
+      Delete
+    </button>
+  </div>
+</div>
         ))}
       </div>
     </div>

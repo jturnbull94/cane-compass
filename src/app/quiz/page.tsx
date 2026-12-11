@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 
+
 type Rum = {
   id: number
   name: string
@@ -25,6 +26,8 @@ export default function Quiz() {
   const [results, setResults] = useState<Result[]>([])
   const [hasSearched, setHasSearched] = useState(false)
   const [islands, setIslands] = useState<string[]>([])
+  const [budget, setBudget] = useState('any')
+  const [experience, setExperience] = useState('any')
 
   useEffect(() => {
     async function load() {
@@ -51,9 +54,15 @@ export default function Quiz() {
     })
 
     scored.sort((a, b) => b.score - a.score)
-    // Show top 3, or all 3/3 if there are any
-    const top = scored.filter((r) => r.score === 3)
-    setResults(top.length > 0 ? top.slice(0, 3) : scored.slice(0, 3))
+
+let filteredScored = scored
+if (budget === 'under30') filteredScored = filteredScored.filter((r: any) => Number(r.price) < 30)
+if (budget === '30-45') filteredScored = filteredScored.filter((r: any) => Number(r.price) >= 30 && Number(r.price) <= 45)
+if (budget === 'over45') filteredScored = filteredScored.filter((r: any) => Number(r.price) > 45)
+
+// Show top 3, or all 3/3 if there are any
+const top = filteredScored.filter((r) => r.score === 3)
+setResults(top.length > 0 ? top.slice(0, 3) : filteredScored.slice(0, 3))
     setHasSearched(true)
   }
 
@@ -133,6 +142,25 @@ export default function Quiz() {
           </select>
         </div>
 
+        <div className="card">
+  <label style={labelStyle}>What&apos;s your budget?</label>
+  <select value={budget} onChange={(e) => setBudget(e.target.value)} style={selectStyle}>
+    <option value="any">Any — surprise me</option>
+    <option value="under30">Under £30</option>
+    <option value="30-45">£30 - £45</option>
+    <option value="over45">Over £45 — treat me</option>
+  </select>
+</div>
+
+<div className="card">
+  <label style={labelStyle}>How do you like to drink it?</label>
+  <select value={experience} onChange={(e) => setExperience(e.target.value)} style={selectStyle}>
+    <option value="any">Any</option>
+    <option value="new">New to rum — keep it smooth</option>
+    <option value="explorer">Explorer — I want something different</option>
+    <option value="geek">Rum geek — give me the funky stuff</option>
+  </select>
+</div>
         <button type="submit" style={{ background: '#142733', color: '#F3EBDD', padding: '14px 28px', borderRadius: 6, fontSize: 16, fontWeight: 700, width: '100%' }}>
           Find my rum →
         </button>

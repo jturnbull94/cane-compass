@@ -39,34 +39,47 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
 
-        <footer style={{ background: '#142733', color: '#F3EBDD', padding: '32px 24px', marginTop: 40 }}>
-          <div style={{ maxWidth: 1100, margin: '0 auto', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 20 }}>
-            <div>
-              <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 24, margin: '0 0 6px' }}>Cane Compass</p>
-              <p style={{ fontSize: 14, opacity: 0.8, margin: 0 }}>UK Rum Shop • Darlington, England</p>
-              <p style={{ fontSize: 14, opacity: 0.8, margin: '6px 0 0' }}>Find your rum. Tell its story.</p>
-              <div style={{ marginTop: 16 }}>
-              <p style={{ fontSize: 14, fontWeight: 700, margin: '0 0 4px' }}>Get rum news + tastings</p>
-              <p style={{ fontSize: 13, opacity: 0.8, margin: 0 }}>New rums, cocktails, and shop drops. No spam.</p>
-              <EmailSignup source="footer" />
+        <footer style={{ background: '#142733', color: '#F3EBDD', padding: '40px 20px 24px', marginTop: 40 }}>
+          <div style={{ maxWidth: 1100, margin: '0 auto 32px', textAlign: 'center', paddingBottom: 28, borderBottom: '1px solid rgba(243,235,221,0.2)' }}>
+  <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 26, margin: '0 0 6px' }}>Get rum news + tastings</p>
+  <p style={{ fontSize: 14, opacity: 0.8, margin: '0 0 14px' }}>New rums, cocktails, and shop drops. No spam.</p>
+  <div style={{ display: 'flex', justifyContent: 'center' }}>
+    <EmailSignup source="footer" />
+  </div>
 </div>
-            </div>
-            <div style={{ fontSize: 14, lineHeight: 2 }}>
-            <a href="/shop" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Shop rum</a>
-            <a href="/quiz" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Take the quiz</a>
-            <a href="/cocktails" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Cocktails</a>
-            <a href="/journal" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Journal</a>
-            <a href="/about" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>About</a>
-            <a href="/delivery" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Delivery &amp; Returns</a>
-            <a href="/contact" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Contact</a>
-            <a href="/privacy" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Privacy</a>
-            <a href="/terms" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Terms</a>
-</div>
-          </div>
-          <div style={{ maxWidth: 1100, margin: '24px auto 0', paddingTop: 16, borderTop: '1px solid rgba(243,235,221,0.2)', fontSize: 12, opacity: 0.7, textAlign: 'center' }}>
-            © {new Date().getFullYear()} Cane Compass. Please drink responsibly. You must be 18+ to purchase alcohol.
-          </div>
-        </footer>
+  <div style={{ maxWidth: 1100, margin: '0 auto', display: 'grid', gridTemplateColumns: '1.3fr 1fr 1fr', gap: 32 }}>
+    {/* Brand */}
+    <div>
+      <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 26, margin: '0 0 8px' }}>Cane Compass</p>
+      <p style={{ fontSize: 14, opacity: 0.8, margin: '0 0 4px' }}>UK Rum Shop • Darlington, England</p>
+      <p style={{ fontSize: 14, opacity: 0.8, margin: '0 0 4px' }}>Delivery — £5.95 flat, UK only</p>
+      <p style={{ fontSize: 14, opacity: 0.8, margin: '0 0 4px' }}>james@cane-compass.co.uk</p>
+      <p style={{ fontSize: 14, opacity: 0.8, margin: '12px 0 0' }}>Find your rum. Tell its story.</p>
+    </div>
+
+    {/* Explore */}
+    <div style={{ fontSize: 14, lineHeight: 2 }}>
+      <p style={{ fontWeight: 700, margin: '0 0 8px', fontSize: 13, letterSpacing: 1, textTransform: 'uppercase', opacity: 0.7 }}>Explore</p>
+      <a href="/shop" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Shop rum</a>
+      <a href="/quiz" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Take the quiz</a>
+      <a href="/cocktails" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Cocktails</a>
+      <a href="/journal" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Journal</a>
+    </div>
+
+    {/* Help + Signup */}
+    <div style={{ fontSize: 14, lineHeight: 2 }}>
+      <p style={{ fontWeight: 700, margin: '0 0 8px', fontSize: 13, letterSpacing: 1, textTransform: 'uppercase', opacity: 0.7 }}>Help</p>
+      <a href="/about" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>About</a>
+      <a href="/delivery" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Delivery &amp; Returns</a>
+      <a href="/contact" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Contact</a>
+      <a href="/privacy" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Privacy</a>
+      <a href="/terms" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Terms</a>
+    </div>
+  </div>
+  <div style={{ maxWidth: 1100, margin: '28px auto 0', paddingTop: 16, borderTop: '1px solid rgba(243,235,221,0.2)', fontSize: 13, textAlign: 'center', opacity: 0.7 }}>
+    © {new Date().getFullYear()} Cane Compass. Please drink responsibly. You must be 18+ to purchase alcohol.
+  </div>
+</footer>
         <AgeGate />
       </body>
     </html>

@@ -27,6 +27,16 @@ export default function EmailSignup({ source = 'footer' }: { source?: string }) 
       return
     }
     setDone(true)
+        // Send welcome email via Resend
+    try {
+      await fetch('/api/welcome', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+      });
+    } catch {
+      // Don't block signup if email fails
+    }
   }
 
   if (done) {

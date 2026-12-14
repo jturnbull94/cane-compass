@@ -72,7 +72,6 @@ export default function Admin() {
   const newActive = !rum.is_active
   const { error } = await supabase.from('rums').update({ 
     is_active: newActive,
-    stock_quantity: newActive ? 6 : 0,
   }).eq('id', rum.id)
   if (error) {
     alert('Update failed: ' + error.message)
@@ -148,7 +147,15 @@ export default function Admin() {
           {rums.map((rum) => (
             <div key={rum.id} style={{ display: 'flex', alignItems: 'center', gap: 12, border: '1px solid #eee', borderRadius: 12, padding: 12, marginBottom: 8, flexWrap: 'wrap' }}>
               <strong style={{ flex: 1, minWidth: 160 }}>{rum.name}</strong>
-              <span>Stock: {rum.stock_quantity ?? '-'}</span>
+              <label>Stock: <input
+                type="number"
+                defaultValue={rum.stock_quantity ?? 0}
+                onBlur={(e) => {
+                const v = parseInt(e.target.value)
+                if (!isNaN(v)) supabase.from('rums').update({ stock_quantity: v }).eq('id', rum.id).then(() => loadAll())
+                 }}
+                style={{ width: 60, padding: 8, border: '1px solid #ccc', borderRadius: 8 }}
+                /></label>
               <label>£ <input
                 type="number"
                 step="0.01"

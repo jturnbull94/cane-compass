@@ -17,6 +17,8 @@ type Rum = {
   flavours: string[] | null
   best_serve: string | null
   abv: number | null
+  alt_text?: string | null;
+  seo_description?: string | null;
 }
 
 type GiftProduct = {
@@ -78,7 +80,7 @@ export default function Shop() {
   useEffect(() => {
     supabase
       .from('rums')
-      .select('id, name, sku, island, brand, description, price, stock_quantity, is_active, still, flavours, best_serve, abv')
+      .select('id, name, sku, island, brand, description, price, stock_quantity, is_active, still, flavours, best_serve, abv, alt_text, seo_description')
       .eq('is_active', true)
       .order('name')
       .then(({ data }: any) => { if (data) setRums(data) })

@@ -51,7 +51,7 @@ export default function Admin() {
 
   const checkPassword = () => {
     // Change this to your own password - we'll move it to Vercel env next
-    if (password === 'cane2026') {
+    if (password === 'Darlington@1994') {
       setUnlocked(true)
     } else {
       alert('Wrong password')

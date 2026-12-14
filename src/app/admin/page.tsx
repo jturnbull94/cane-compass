@@ -69,9 +69,17 @@ export default function Admin() {
   }
 
   const toggleRumStock = async (rum: Rum) => {
-    await supabase.from('rums').update({ is_active: !rum.is_active }).eq('id', rum.id)
-    loadAll()
+  const newActive = !rum.is_active
+  const { error } = await supabase.from('rums').update({ 
+    is_active: newActive,
+    stock_quantity: newActive ? 6 : 0,
+  }).eq('id', rum.id)
+  if (error) {
+    alert('Update failed: ' + error.message)
+    console.error(error)
   }
+  loadAll()
+}
 
   if (!unlocked) {
     return (

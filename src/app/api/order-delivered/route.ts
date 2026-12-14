@@ -1,0 +1,33 @@
+import { Resend } from 'resend';
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+export async function POST(req: Request) {
+  const { email, orderId } = await req.json();
+
+  await resend.emails.send({
+    from: 'James at Cane Compass <james@cane-compass.co.uk>',
+    to: email,
+    subject: `It's here! Order #${orderId} delivered — here's how to drink it`,
+    html: `
+      <div style="background:#F3EBDD;padding:24px 0;font-family:Arial,sans-serif;color:#142733;">
+        <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;">
+          <div style="background:#142733;padding:24px;text-align:center;">
+            <div style="font-family:Georgia,serif;font-size:28px;letter-spacing:3px;color:#ffffff;">CANE COMPASS</div>
+            <div style="font-size:12px;letter-spacing:2px;color:#C9A86A;margin-top:6px;">DELIVERED</div>
+          </div>
+          <div style="padding:28px;">
+            <h1 style="font-family:Georgia,serif;font-size:26px;margin:0 0 12px;">It's here! 🥃</h1>
+            <p style="font-size:16px;line-height:1.6;">Order <strong>#${orderId}</strong> has been delivered.</p>
+            <p style="font-size:16px;line-height:1.6;">Not sure where to start? Take the 60-second quiz to find your perfect serve:</p>
+            <p style="text-align:center;margin:20px 0;"><a href="https://cane-compass.co.uk/quiz" style="display:inline-block;background:#142733;color:#fff;text-decoration:none;padding:12px 24px;border-radius:24px;font-size:15px;">Take the Quiz →</a></p>
+            <p style="font-size:16px;line-height:1.6;">Enjoy it — and tag us @cane_compass_rums if you pour one.</p>
+            <p style="font-size:14px;opacity:0.7;">— James, Cane Compass</p>
+          </div>
+        </div>
+      </div>
+    `,
+  });
+
+  return Response.json({ ok: true });
+}

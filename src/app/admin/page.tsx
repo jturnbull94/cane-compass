@@ -29,6 +29,7 @@ export default function Admin() {
   const [password, setPassword] = useState('')
   const [unlocked, setUnlocked] = useState(false)
   const [tab, setTab] = useState<'orders' | 'rums' | 'signups'>('orders')
+  const [orderFilter, setOrderFilter] = useState<'all' | 'paid' | 'shipped' | 'delivered'>('all')
   const [orders, setOrders] = useState<Order[]>([])
   const [rums, setRums] = useState<Rum[]>([])
   const [signups, setSignups] = useState<Signup[]>([])
@@ -58,10 +59,60 @@ export default function Admin() {
     }
   }
 
-  const updateOrderStatus = async (id: number, status: string) => {
-    await supabase.from('orders').update({ status }).eq('id', id)
-    loadAll()
+  const updateOrderStatus = async (order: Order, status: string) => {
+  const { error } = await supabase.from('orders').update({ status }).eq('id', order.id)
+  if (error) {
+    alert('Update failed: ' + error.message)
+    return
   }
+
+  // Send the email that matches the new status
+  try {
+    if (status === 'shipped' && order.email) {
+      await fetch('/api/order-shipped', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: order.email, orderId: order.id }),
+      })
+    }
+    if (status === 'delivered' && order.email) {
+      await fetch('/api/order-delivered', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: order.email, orderId: order.id }),
+      })
+    }
+  } catch (e) {
+    console.error('Email failed, but status updated:', e)
+  }
+
+  loadAll()
+}
+
+const resendOrderEmail = async (order: Order, type: 'confirmation' | 'shipped' | 'delivered') => {
+  const endpoint = type === 'confirmation' ? '/api/order-confirmation' : type === 'shipped' ? '/api/order-shipped' : '/api/order-delivered'
+  await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: order.email, orderId: order.id, total: order.total, items: order.items }),
+  })
+  alert(`Resent ${type} email to ${order.email}`)
+}
+
+// Helper to turn items JSON into a readable list
+const formatItems = (items: any) => {
+  if (!items) return '—'
+  if (typeof items === 'string') {
+    try { items = JSON.parse(items) } catch { return items.slice(0, 200) }
+  }
+  if (Array.isArray(items)) {
+    return items.map((i: any) => `${i.name || i.rum_name || i.title || 'Item'} x ${i.quantity || i.qty || 1}`).join(', ')
+  }
+  if (typeof items === 'object') {
+    return Object.entries(items).map(([k, v]: any) => `${k} x ${v}`).join(', ')
+  }
+  return String(items).slice(0, 200)
+}
 
   const updateRumPrice = async (id: number, price: number) => {
     await supabase.from('rums').update({ price }).eq('id', id)
@@ -122,25 +173,46 @@ export default function Admin() {
       </div>
 
       {tab === 'orders' && (
-        <div>
-          {orders.length === 0 && <p>No orders yet.</p>}
-          {orders.map((o) => (
-            <div key={o.id} style={{ border: '1px solid #eee', borderRadius: 12, padding: 16, marginBottom: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                <strong>Order #{o.id}</strong>
-                <span>{o.created_at ? new Date(o.created_at).toLocaleDateString('en-GB') : ''}</span>
-              </div>
-              <p style={{ margin: '8px 0' }}>{o.email} • £{o.total ? Number(o.total).toFixed(2) : '-'}</p>
-              <p style={{ fontSize: 13, opacity: 0.7 }}>{JSON.stringify(o.items)?.slice(0, 200)}</p>
-              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                <span style={{ padding: '4px 10px', borderRadius: 20, background: o.status === 'delivered' ? '#d4edda' : o.status === 'shipped' ? '#fff3cd' : '#f3ebdD', fontSize: 13 }}>Status: {o.status || 'paid'}</span>
-                <button onClick={() => updateOrderStatus(o.id, 'shipped')} style={{ padding: '6px 12px', borderRadius: 20, border: '1px solid #ccc', background: '#fff' }}>Mark Shipped</button>
-                <button onClick={() => updateOrderStatus(o.id, 'delivered')} style={{ padding: '6px 12px', borderRadius: 20, border: '1px solid #ccc', background: '#fff' }}>Mark Delivered</button>
-              </div>
-            </div>
-          ))}
+  <div>
+    <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+      {(['all', 'paid', 'shipped', 'delivered'] as const).map((f) => (
+        <button
+          key={f}
+          onClick={() => setOrderFilter(f)}
+          style={{ padding: '8px 14px', borderRadius: 20, border: 'none', background: orderFilter === f ? '#142733' : '#eee', color: orderFilter === f ? '#fff' : '#000', textTransform: 'capitalize' }}
+        >
+          {f === 'all' ? 'All Orders' : f}
+        </button>
+      ))}
+      <span style={{ marginLeft: 'auto', opacity: 0.6, fontSize: 14, alignSelf: 'center' }}>
+        Showing {orders.filter(o => orderFilter === 'all' || (o.status || 'paid') === orderFilter).length} orders
+      </span>
+    </div>
+
+    {orders.filter(o => orderFilter === 'all' || (o.status || 'paid') === orderFilter).length === 0 && <p>No orders in this filter.</p>}
+
+    {orders.filter(o => orderFilter === 'all' || (o.status || 'paid') === orderFilter).map((o) => (
+      <div key={o.id} style={{ border: '1px solid #eee', borderRadius: 12, padding: 16, marginBottom: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+          <strong>Order #{o.id}</strong>
+          <span>{o.created_at ? new Date(o.created_at).toLocaleDateString('en-GB') : ''}</span>
         </div>
-      )}
+        <p style={{ margin: '8px 0' }}>{o.email} • £{o.total ? Number(o.total).toFixed(2) : '-'}</p>
+        <p style={{ fontSize: 14, margin: '4px 0', lineHeight: 1.5 }}><strong>Items:</strong> {formatItems(o.items)}</p>
+        <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span style={{ padding: '4px 10px', borderRadius: 20, background: o.status === 'delivered' ? '#d4edda' : o.status === 'shipped' ? '#fff3cd' : '#e8f0fe', fontSize: 13 }}>Status: {o.status || 'paid'}</span>
+          <button onClick={() => updateOrderStatus(o, 'shipped')} style={{ padding: '6px 12px', borderRadius: 20, border: '1px solid #ccc', background: '#fff' }}>Mark Shipped + Email</button>
+          <button onClick={() => updateOrderStatus(o, 'delivered')} style={{ padding: '6px 12px', borderRadius: 20, border: '1px solid #ccc', background: '#fff' }}>Mark Delivered + Email</button>
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+          <button onClick={() => resendOrderEmail(o, 'confirmation')} style={{ padding: '6px 12px', borderRadius: 20, border: '1px solid #eee', background: '#f9f9f9', fontSize: 13 }}>Resend Confirmation</button>
+          <button onClick={() => resendOrderEmail(o, 'shipped')} style={{ padding: '6px 12px', borderRadius: 20, border: '1px solid #eee', background: '#f9f9f9', fontSize: 13 }}>Resend Shipped Email</button>
+          <button onClick={() => resendOrderEmail(o, 'delivered')} style={{ padding: '6px 12px', borderRadius: 20, border: '1px solid #eee', background: '#f9f9f9', fontSize: 13 }}>Resend Delivered Email</button>
+        </div>
+      </div>
+    ))}
+  </div>
+)}
 
       {tab === 'rums' && (
         <div>

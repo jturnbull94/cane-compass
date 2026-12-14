@@ -54,7 +54,7 @@ function RumPhoto({ sku, name, island }: { sku: string | null, name: string, isl
     <div style={{ background: '#fff', textAlign: 'center', padding: 16 }}>
       <img
         src={`/rum/${sku}.${PHOTO_EXTS[extIndex]}`}
-        alt={name}
+        alt={rum.alt_text || rum.name}
         style={{ width: '100%', height: 280, objectFit: 'contain' }}
         onError={() => {
           if (extIndex + 1 < PHOTO_EXTS.length) {
@@ -143,11 +143,11 @@ export default function Shop() {
                     </span>
                   </p>
                 )}
-                {rum.description && (
+                {(rum.seo_description || rum.description) && (
                   <p style={{ fontSize: 14, margin: '10px 0 0', opacity: 0.8, lineHeight: 1.6 }}>
-                    {rum.description.slice(0, 140)}{rum.description.length > 140 ? '…' : ''}
+                     {(rum.seo_description || rum.description).slice(0, 140)}{(rum.seo_description || rum.description).length > 140 ? '...' : ''}
                   </p>
-                )}
+            )}
                 <div style={{ marginTop: 'auto', paddingTop: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(20,39,51,0.1)' }}>
                   <span style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 28, fontWeight: 600 }}>
                     {rum.price ? `£${Number(rum.price).toFixed(2)}` : '—'}

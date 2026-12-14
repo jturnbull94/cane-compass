@@ -33,7 +33,7 @@ type GiftProduct = {
 
 const PHOTO_EXTS = ['jpg', 'png', 'avif', 'webp']
 
-function RumPhoto({ sku, name, island }: { sku: string | null, name: string, island: string | null }) {
+function RumPhoto({ sku, name, island, alt_text }: { sku: string | null, name: string, island: string | null, alt_text?: string | null }) {
   const [extIndex, setExtIndex] = useState(0)
   const [failed, setFailed] = useState(false)
 
@@ -54,7 +54,7 @@ function RumPhoto({ sku, name, island }: { sku: string | null, name: string, isl
     <div style={{ background: '#fff', textAlign: 'center', padding: 16 }}>
       <img
         src={`/rum/${sku}.${PHOTO_EXTS[extIndex]}`}
-        alt={rum.alt_text || rum.name}
+        alt={alt_text || name}
         style={{ width: '100%', height: 280, objectFit: 'contain' }}
         onError={() => {
           if (extIndex + 1 < PHOTO_EXTS.length) {
@@ -125,7 +125,7 @@ export default function Shop() {
           const inStock = (rum.stock_quantity || 0) > 0
           return (
             <div key={`rum-${rum.id}`} className="card" style={{ display: 'flex', flexDirection: 'column', opacity: inStock ? 1 : 0.6, padding: 0, overflow: 'hidden' }}>
-              <RumPhoto sku={rum.sku} name={rum.name} island={rum.island} />
+              <RumPhoto sku={rum.sku} name={rum.name} island={rum.island} alt_text={rum.alt_text} />
 
               <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1 }}>
                 <p style={{ fontSize: 13, margin: '0 0 6px', opacity: 0.7, letterSpacing: '0.05em', textTransform: 'uppercase', fontWeight: 700 }}>
@@ -145,7 +145,7 @@ export default function Shop() {
                 )}
                 {(rum.seo_description || rum.description) && (
                   <p style={{ fontSize: 14, margin: '10px 0 0', opacity: 0.8, lineHeight: 1.6 }}>
-                     {(rum.seo_description || rum.description).slice(0, 140)}{(rum.seo_description || rum.description).length > 140 ? '...' : ''}
+                     {(rum.seo_description || rum.description || '').slice(0, 140)}{(rum.seo_description || rum.description || '').length > 140 ? '...' : ''}
                   </p>
             )}
                 <div style={{ marginTop: 'auto', paddingTop: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(20,39,51,0.1)' }}>

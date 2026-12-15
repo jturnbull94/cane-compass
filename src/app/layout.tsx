@@ -1,6 +1,7 @@
 import './globals.css'
 import AgeGate from '../components/AgeGate'
 import EmailSignup from '../components/EmailSignup'
+import Script from 'next/script';
 
 export const metadata = {
   title: 'Cane Compass | UK Rum Shop',
@@ -11,6 +12,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <Script
+  src="https://www.googletagmanager.com/gtag/js?id=G-MM3YJSN8PY"
+  strategy="afterInteractive"
+/>
+<Script id="google-analytics" strategy="afterInteractive">
+  {`
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-MM3YJSN8PY');
+  `}
+</Script>
         <header style={{ background: '#142733', color: '#F3EBDD', padding: '16px 24px' }}>
           <div style={{ maxWidth: 1100, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <a href="/" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>

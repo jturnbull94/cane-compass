@@ -76,6 +76,7 @@ export default function Shop() {
   const [gifts, setGifts] = useState<GiftProduct[]>([])
   const [basket, setBasket] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
+  const [justAdded, setJustAdded] = useState<string | null>(null)
 
   useEffect(() => {
     supabase
@@ -98,10 +99,12 @@ export default function Shop() {
   }, [])
 
   function addToBasket(key: string) {
-    const next = [...basket, key]
-    setBasket(next)
-    localStorage.setItem('cane-compass-basket', JSON.stringify(next))
-  }
+  const next = [...basket, key]
+  setBasket(next)
+  localStorage.setItem('cane-compass-basket', JSON.stringify(next))
+  setJustAdded(key)
+  setTimeout(() => setJustAdded(null), 2000)
+}
 
   function giftPrice(g: GiftProduct) {
     if (g.price) return Number(g.price)
@@ -115,6 +118,12 @@ export default function Shop() {
     <div>
       <p style={{ letterSpacing: '0.3em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 13, fontWeight: 700 }}>Shop</p>
       <h1 style={{ fontSize: 44, margin: '12px 0 8px' }}>Shop rum</h1>
+      {justAdded && (
+  <div style={{ background: '#142733', color: '#F3EBDD', padding: '12px 16px', borderRadius: 8, fontWeight: 700, fontSize: 15, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
+    <span>✓ Added to basket</span>
+    <a href="/basket" style={{ color: '#C9A86A', fontWeight: 700 }}>View Basket →</a>
+  </div>
+)}
       <p style={{ opacity: 0.85, marginBottom: 8 }}>
         A carefully chosen collection, with stories and tasting notes.
         {basket.length > 0 && <> — Basket: <strong>{basket.length} item{basket.length > 1 ? 's' : ''}</strong> <a href="/basket" style={{ color: '#142733', fontWeight: 700 }}>View basket →</a></>}
@@ -157,11 +166,11 @@ export default function Shop() {
                   </span>
                 </div>
                 <button
-                  onClick={() => addToBasket(`rum-${rum.id}`)}
-                  disabled={!inStock}
-                  style={{ marginTop: 12, background: inStock ? '#142733' : '#ccc', color: '#F3EBDD', padding: '12px', borderRadius: 8, fontWeight: 700, cursor: inStock ? 'pointer' : 'not-allowed', border: 'none' }}
-                >
-                  {inStock ? 'Add to Basket' : 'Out of stock'}
+                   onClick={() => addToBasket(`rum-${rum.id}`)}
+                    disabled={!inStock}
+                    style={{ marginTop: 12, background: justAdded === `rum-${rum.id}` ? '#A97B3F' : inStock ? '#142733' : '#ccc', color: '#F3EBDD', padding: '12px', borderRadius: 8, fontWeight: 700, cursor: inStock ? 'pointer' : 'not-allowed', border: 'none' }}
+                    >
+                    {justAdded === `rum-${rum.id}` ? 'Added ✓' : inStock ? 'Add to Basket' : 'Out of stock'}
                 </button>
               </div>
             </div>
@@ -193,9 +202,9 @@ export default function Shop() {
                   <button
                     onClick={() => addToBasket(`gift-${g.id}`)}
                     disabled={!inStock}
-                    style={{ marginTop: 12, background: inStock ? '#142733' : '#ccc', color: '#F3EBDD', padding: '12px', borderRadius: 8, fontWeight: 700, cursor: inStock ? 'pointer' : 'not-allowed', border: 'none' }}
-                  >
-                    {inStock ? 'Add to Basket' : 'Out of stock'}
+                    style={{ marginTop: 12, background: justAdded === `gift-${g.id}` ? '#A97B3F' : inStock ? '#142733' : '#ccc', color: '#F3EBDD', padding: '12px', borderRadius: 8, fontWeight: 700, cursor: inStock ? 'pointer' : 'not-allowed', border: 'none' }}
+                    >
+                    {justAdded === `gift-${g.id}` ? 'Added ✓' : inStock ? 'Add to Basket' : 'Out of stock'}
                   </button>
                 </div>
               </div>

@@ -9,6 +9,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json()
     const lineItems = body.lineItems as { name: string, priceInPence: number, quantity: number }[]
+    const customerEmail = body.email as string | undefined
 
     if (!lineItems || !lineItems.length) {
       return NextResponse.json({ error: 'No items' }, { status: 400 })
@@ -16,6 +17,15 @@ export async function POST(req: Request) {
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
+      // This is what makes Stripe ask for email + addresses
+      customer_email: customerEmail || undefined,
+      billing_address_collection: 'required',
+      shipping_address_collection: {
+        allowed_countries: ['GB'],
+      },
+      phone_number_collection: {
+        enabled: true,
+      },
       line_items: lineItems.map((it) => ({
         quantity: it.quantity,
         price_data: {
@@ -24,8 +34,9 @@ export async function POST(req: Request) {
           unit_amount: it.priceInPence,
         },
       })),
-      success_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/checkout/success`,
-      cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/basket`,
+      // Pass session_id back so success page can verify with Stripe
+      success_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://cane-compass.co.uk'}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://cane-compass.co.uk'}/basket`,
     })
 
     return NextResponse.json({ url: session.url })

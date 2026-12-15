@@ -4,20 +4,21 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../../../lib/supabase'
 
 export default function CheckoutSuccess() {
-  const [saved, setSaved] = useState(false)
+  const [status, setStatus] = useState<'saving' | 'saved' | 'failed'>('saving')
+  const [errorMsg, setErrorMsg] = useState('')
 
   useEffect(() => {
     async function saveOrder() {
       const raw = localStorage.getItem('cane-compass-last-order')
       if (!raw) {
         localStorage.removeItem('cane-compass-basket')
-        setSaved(true)
+        setStatus('failed')
+        setErrorMsg('No order found in basket. If you were charged, email james@cane-compass.co.uk and we will sort it.')
         return
       }
 
-      // Don't save twice if page refreshes
       if (localStorage.getItem('cane-compass-last-order-saved') === raw) {
-        setSaved(true)
+        setStatus('saved')
         return
       }
 
@@ -31,23 +32,40 @@ export default function CheckoutSuccess() {
         const subtotalPence = Math.round((lastOrder.total || 0) * 100)
         const totalPence = subtotalPence + 595
 
-        await supabase.from('orders').insert({
-        email: lastOrder.email || null,
-        items,
-        subtotal_pence: subtotalPence,
-        delivery_pence: 595,
-        total_pence: totalPence,
-        status: 'paid',
-})
+        // 1. Save order — and actually check if it worked
+        const { data, error } = await supabase.from('orders').insert({
+          email: lastOrder.email || null,
+          items,
+          subtotal_pence: subtotalPence,
+          delivery_pence: 595,
+          total_pence: totalPence,
+          status: 'paid',
+        }).select().single()
+
+        if (error) throw error
+
+        // 2. Send confirmation email to customer + alert to you
+        if (lastOrder.email) {
+          await fetch('/api/order-confirmation', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: lastOrder.email,
+              orderId: data?.id || 'Unknown',
+              total: totalPence / 100,
+              items,
+            }),
+          })
+        }
 
         localStorage.setItem('cane-compass-last-order-saved', raw)
-      } catch (e) {
-        // Don't block the thank-you page if saving fails
-        console.log('Order save failed', e)
+        localStorage.removeItem('cane-compass-basket')
+        setStatus('saved')
+      } catch (e: any) {
+        console.error('Order save failed', e)
+        setStatus('failed')
+        setErrorMsg(e.message || 'Order save failed')
       }
-
-      localStorage.removeItem('cane-compass-basket')
-      setSaved(true)
     }
 
     saveOrder()
@@ -58,12 +76,18 @@ export default function CheckoutSuccess() {
       <p style={{ letterSpacing: '0.3em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 13, fontWeight: 700 }}>Thank you</p>
       <h1 style={{ fontSize: 44, margin: '12px 0' }}>Order confirmed</h1>
       <p style={{ opacity: 0.85, lineHeight: 1.6 }}>
-        Thank you for your order. You&apos;ll receive a confirmation email from Stripe shortly.
+        Thank you for your order. You&apos;ll receive a confirmation email shortly.
         <br />We&apos;ll be in touch about delivery.
       </p>
-      {saved && (
+      {status === 'saving' && <p style={{ marginTop: 12 }}>Saving your order...</p>}
+      {status === 'saved' && (
         <p style={{ marginTop: 12, background: '#F3EBDD', padding: '10px 14px', borderRadius: 8, fontSize: 14 }}>
           ✓ Your order has been saved. You can view it in <a href="/orders" style={{ color: '#142733', fontWeight: 700 }}>Orders</a>.
+        </p>
+      )}
+      {status === 'failed' && (
+        <p style={{ marginTop: 12, background: '#ffe9e9', padding: '10px 14px', borderRadius: 8, fontSize: 14 }}>
+          ⚠️ Order did not save: {errorMsg}
         </p>
       )}
       <a href="/shop" style={{ display: 'inline-block', marginTop: 20, background: '#142733', color: '#F3EBDD', padding: '12px 20px', borderRadius: 6, fontWeight: 700, textDecoration: 'none' }}>

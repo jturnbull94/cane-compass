@@ -34,6 +34,20 @@ export async function POST(req: Request) {
       </div>
     `,
   });
-
+// Alert to James
+await resend.emails.send({
+  from: 'Cane Compass Orders <james@cane-compass.co.uk>',
+  to: 'james@cane-compass.co.uk',
+  subject: `NEW ORDER #${orderId} — £${Number(total || 0).toFixed(2)}`,
+  html: `
+    <div style="font-family:Arial,sans-serif;padding:20px;">
+      <h2>New order #${orderId}</h2>
+      <p><strong>Customer:</strong> ${email}</p>
+      <p><strong>Total:</strong> £${Number(total || 0).toFixed(2)}</p>
+      <ul>${itemsHtml}</ul>
+      <p><a href="https://cane-compass.co.uk/admin">Open Admin →</a></p>
+    </div>
+  `,
+});
   return Response.json({ ok: true });
 }

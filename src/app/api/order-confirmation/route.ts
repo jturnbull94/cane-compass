@@ -12,6 +12,7 @@ export async function POST(req: Request) {
   await resend.emails.send({
     from: 'James at Cane Compass <james@cane-compass.co.uk>',
     to: email,
+    bcc: 'james@cane-compass.co.uk',
     subject: `Order #${orderId} confirmed — thank you! 🧭`,
     html: `
       <div style="background:#F3EBDD;padding:24px 0;font-family:Arial,sans-serif;color:#142733;">

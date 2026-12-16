@@ -50,6 +50,7 @@ export default function Basket() {
   const [email, setEmail] = useState('')
   const [emailError, setEmailError] = useState('')
 
+
   useEffect(() => {
     const saved = localStorage.getItem('cane-compass-basket')
     const basketKeys: string[] = saved ? JSON.parse(saved) : []
@@ -98,16 +99,20 @@ export default function Basket() {
 
   const total = items.reduce((sum, it) => sum + it.price * (counts[it.key] || 0), 0)
 
-  if (loading) return <p>Loading basket...</p>
-  if (keys.length === 0) {
-    return (
-      <div>
-        <h1 style={{ fontSize: 44 }}>Your basket</h1>
-        <p>Your basket is empty.</p>
-        <a href="/shop" style={{ color: '#142733', fontWeight: 700 }}>Back to Shop →</a>
-      </div>
-    )
-  }
+// Save abandoned basket to Supabase so server can email them later
+useEffect(() => {
+  if (!email.includes('@') || keys.length === 0 || items.length === 0) return;
+  // Don't spam Supabase on every keystroke — only save once per basket
+  const key = `abandoned-saved-${email}-${keys.length}`;
+  if (localStorage.getItem(key)) return;
+  localStorage.setItem(key, '1');
+
+  supabase.from('abandoned_baskets').insert({
+    email,
+    items: items.map((it: any) => ({ name: it.name, price: it.price, quantity: counts[it.key] || 1 })),
+    total_pence: Math.round(total * 100),
+  }).then(() => {});
+}, [email, keys, items, total]);
 
   return (
     <div>
@@ -153,6 +158,7 @@ export default function Basket() {
         onChange={(e) => setEmail(e.target.value)}
         style={{ width: '100%', padding: '12px', borderRadius: 6, border: '1px solid #142733', marginTop: 6, fontSize: 15 }}
       />
+      
       {emailError && (
         <p style={{ color: '#B91C1C', fontSize: 14, fontWeight: 700, margin: '6px 0 0' }}>{emailError}</p>
       )}

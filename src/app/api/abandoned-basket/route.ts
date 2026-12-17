@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     `<li>${i.name} x ${i.quantity || 1} — £${Number(i.price || 0).toFixed(2)}</li>`
   ).join('');
 
-  const result = await resend.emails.send({
+  await resend.emails.send({
     from: 'James at Cane Compass <james@cane-compass.co.uk>',
     to: email,
     subject: `You left something in your basket 🧭 — still want it?`,
@@ -40,5 +40,5 @@ export async function POST(req: Request) {
     `,
   });
 
-  return Response.json({ ok: true, result });
+  return Response.json({ ok: true });
 }

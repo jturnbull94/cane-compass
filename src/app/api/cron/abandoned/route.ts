@@ -8,7 +8,7 @@ const supabase = createClient(
 export async function GET() {
   // Find baskets older than 1 hour, not yet emailed
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { data, error } = await supabase.from('abandoned_baskets')
+  const { data } = await supabase.from('abandoned_baskets')
     .select('*')
     .is('emailed_at', null)
     .lt('created_at', oneHourAgo)
@@ -31,5 +31,5 @@ export async function GET() {
     await supabase.from('abandoned_baskets').update({ emailed_at: new Date().toISOString() }).eq('id', b.id);
   }
 
-  return Response.json({ sent: data?.length || 0, error, oneHourAgo, hasSecretKey: !!process.env.SUPABASE_SECRET_KEY });
+  return Response.json({ sent: data?.length || 0 });
 }

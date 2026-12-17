@@ -24,11 +24,14 @@ type Rum = {
 type GiftProduct = {
   id: number
   name: string
+  product_type: string | null
   description: string | null
   price: number | null
   price_pence: number | null
   stock_quantity: number | null
   is_active: boolean | null
+  image_url: string | null
+  alt_text: string | null
 }
 
 const PHOTO_EXTS = ['jpg', 'png', 'avif', 'webp']
@@ -86,9 +89,11 @@ export default function Shop() {
       .order('name')
       .then(({ data }: any) => { if (data) setRums(data) })
 
-    supabase
+        supabase
       .from('shop_products')
       .select('*')
+      .eq('is_active', true)
+      .order('id')
       .then(({ data }: any) => {
         if (data) setGifts(data)
         setLoading(false)
@@ -189,11 +194,27 @@ export default function Shop() {
             const price = giftPrice(g)
             return (
               <div key={`gift-${g.id}`} className="card" style={{ display: 'flex', flexDirection: 'column', opacity: inStock ? 1 : 0.6, padding: 0, overflow: 'hidden' }}>
-                <div style={{ background: '#A97B3F', color: '#142733', padding: '28px 20px 20px', textAlign: 'center' }}>
-                  <p style={{ letterSpacing: '0.25em', textTransform: 'uppercase', fontSize: 11, fontWeight: 700, margin: 0 }}>Gift</p>
-                  <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 30, margin: '8px 0 0', lineHeight: 1.1 }}>{g.name}</p>
-                </div>
-                <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                                {g.image_url ? (
+                  <div style={{ background: '#fff', textAlign: 'center', padding: 16 }}>
+                    <img
+                      src={g.image_url}
+                      alt={g.alt_text || g.name}
+                      style={{ width: '100%', height: 280, objectFit: 'contain' }}
+                    />
+                    <p style={{ letterSpacing: '0.25em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 11, fontWeight: 700, margin: '8px 0 0' }}>
+                      {g.product_type === 'gift_set' ? 'Gift Set' : 'Glassware'}
+                    </p>
+                  </div>
+                ) : (
+                  <div style={{ background: '#A97B3F', color: '#142733', padding: '28px 20px 20px', textAlign: 'center' }}>
+                    <p style={{ letterSpacing: '0.25em', textTransform: 'uppercase', fontSize: 11, fontWeight: 700, margin: 0 }}>
+                      {g.product_type === 'gift_set' ? 'Gift Set' : 'Glassware'}
+                    </p>
+                    <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 30, margin: '8px 0 0', lineHeight: 1.1 }}>{g.name}</p>
+                  </div>
+                )}
+                                <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                  <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 24, margin: '0 0 8px', lineHeight: 1.15 }}>{g.name}</p>
                   {g.description && <p style={{ fontSize: 14, margin: '0 0 12px', opacity: 0.8, lineHeight: 1.6 }}>{g.description.slice(0, 160)}</p>}
                   <div style={{ marginTop: 'auto', paddingTop: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(20,39,51,0.1)' }}>
                     <span style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 28, fontWeight: 600 }}>£{price.toFixed(2)}</span>

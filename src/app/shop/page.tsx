@@ -7,6 +7,7 @@ type Rum = {
   id: number
   name: string
   sku: string | null
+  slug: string | null
   island: string | null
   brand: string | null
   description: string | null
@@ -31,6 +32,7 @@ type GiftProduct = {
   stock_quantity: number | null
   is_active: boolean | null
   image_url: string | null
+  slug: string | null
   alt_text: string | null
 }
 
@@ -84,7 +86,7 @@ export default function Shop() {
   useEffect(() => {
     supabase
       .from('rums')
-      .select('id, name, sku, island, brand, description, price, stock_quantity, is_active, still, flavours, best_serve, abv, alt_text, seo_description')
+      .select('id, name, sku, slug, island, brand, description, price, stock_quantity, is_active, still, flavours, best_serve, abv, alt_text, seo_description')
       .eq('is_active', true)
       .order('name')
       .then(({ data }: any) => { if (data) setRums(data) })
@@ -139,9 +141,14 @@ export default function Shop() {
           const inStock = (rum.stock_quantity || 0) > 0
           return (
             <div key={`rum-${rum.id}`} className="card" style={{ display: 'flex', flexDirection: 'column', opacity: inStock ? 1 : 0.6, padding: 0, overflow: 'hidden' }}>
-              <RumPhoto sku={rum.sku} name={rum.name} island={rum.island} alt_text={rum.alt_text} />
+                            <a href={`/shop/${rum.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                <RumPhoto sku={rum.sku} name={rum.name} island={rum.island} alt_text={rum.alt_text} />
+              </a>
 
               <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                <a href={`/shop/${rum.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                  <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 24, margin: '0 0 8px', lineHeight: 1.15 }}>{rum.name}</p>
+                </a>
                 <p style={{ fontSize: 13, margin: '0 0 6px', opacity: 0.7, letterSpacing: '0.05em', textTransform: 'uppercase', fontWeight: 700 }}>
                   {rum.brand || ''} {rum.still ? `• ${rum.still}` : ''}{rum.abv ? ` • ${rum.abv}%` : ''}
                 </p>
@@ -214,7 +221,9 @@ export default function Shop() {
                   </div>
                 )}
                                 <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                  <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 24, margin: '0 0 8px', lineHeight: 1.15 }}>{g.name}</p>
+                                    <a href={`/shop/${g.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                    <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 24, margin: '0 0 8px', lineHeight: 1.15 }}>{g.name}</p>
+                  </a>
                   {g.description && <p style={{ fontSize: 14, margin: '0 0 12px', opacity: 0.8, lineHeight: 1.6 }}>{g.description.slice(0, 160)}</p>}
                   <div style={{ marginTop: 'auto', paddingTop: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(20,39,51,0.1)' }}>
                     <span style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 28, fontWeight: 600 }}>£{price.toFixed(2)}</span>

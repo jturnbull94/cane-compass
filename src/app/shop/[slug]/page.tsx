@@ -22,7 +22,7 @@ export default function ProductPage() {
       const { data: rum } = await supabase
         .from('rums')
         .select('*')
-        .eq('sku', slug)
+        .eq('slug', slug)
         .eq('is_active', true)
         .maybeSingle()
 

@@ -10,6 +10,7 @@ type BasketItem = {
   sku?: string | null
   island?: string | null
   alt_text?: string | null
+   image_url?: string | null
   isGift?: boolean
 }
 
@@ -19,7 +20,19 @@ function BasketPhoto({ item }: { item: BasketItem }) {
   const [extIndex, setExtIndex] = useState(0)
   const [failed, setFailed] = useState(false)
 
-  // Gifts don't have bottle photos yet — show gold block
+  if (item.image_url && !failed) {
+    return (
+      <div style={{ width: 72, height: 88, background: '#fff', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(20,39,51,0.1)' }}>
+        <img
+          src={item.image_url}
+          alt={item.alt_text || item.name}
+          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+          onError={() => setFailed(true)}
+        />
+      </div>
+    )
+  }
+
   if (item.isGift || !item.sku || failed) {
     return (
       <div style={{ width: 72, height: 88, background: item.isGift ? '#A97B3F' : '#142733', color: '#F3EBDD', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 6, flexShrink: 0 }}>
@@ -67,13 +80,13 @@ export default function Basket() {
 
     Promise.all([
       rumIds.length ? supabase.from('rums').select('id, name, price, sku, island, alt_text').in('id', rumIds) : Promise.resolve({ data: [] } as any),
-      giftIds.length ? supabase.from('shop_products').select('id, name, price_pence').in('id', giftIds) : Promise.resolve({ data: [] } as any),
+            giftIds.length ? supabase.from('shop_products').select('id, name, price_pence, image_url, alt_text').in('id', giftIds) : Promise.resolve({ data: [] } as any),
     ]).then(([rumRes, giftRes]) => {
       const all: BasketItem[] = []
       ;(rumRes.data || []).forEach((r: any) => all.push({ key: `rum-${r.id}`, name: r.name, price: Number(r.price) || 0, sku: r.sku, island: r.island, alt_text: r.alt_text, isGift: false }))
       ;(giftRes.data || []).forEach((g: any) => {
         const p = g.price_pence ? Number(g.price_pence) / 100 : 0
-        all.push({ key: `gift-${g.id}`, name: g.name, price: p, isGift: true })
+                all.push({ key: `gift-${g.id}`, name: g.name, price: p, isGift: true, image_url: g.image_url, alt_text: g.alt_text })
       })
       setItems(all)
       setLoading(false)
@@ -97,6 +110,7 @@ export default function Basket() {
   const counts: Record<string, number> = {}
   keys.forEach((k) => { counts[k] = (counts[k] || 0) + 1 })
 
+    const visibleItems = items.filter((it) => (counts[it.key] || 0) > 0)
   const total = items.reduce((sum, it) => sum + it.price * (counts[it.key] || 0), 0)
 
 // Save abandoned basket to Supabase so server can email them later
@@ -120,7 +134,7 @@ useEffect(() => {
       <h1 style={{ fontSize: 44, margin: '12px 0 8px' }}>Your basket</h1>
       <p>{keys.length} item{keys.length > 1 ? 's' : ''}</p>
       <div style={{ display: 'grid', gap: 12, marginTop: 20 }}>
-        {items.map((it) => (
+                {visibleItems.map((it) => (
           <div key={it.key} className="card" style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
             <BasketPhoto item={it} />
             <div style={{ flex: 1 }}>
@@ -169,7 +183,7 @@ useEffect(() => {
             return
           }
           setEmailError('')
-          const lineItems = items.map((it) => ({ name: it.name, priceInPence: Math.round(it.price * 100), quantity: counts[it.key] || 1 }))
+          const lineItems = visibleItems.map((it) => ({ name: it.name, priceInPence: Math.round(it.price * 100), quantity: counts[it.key] || 1 }))
           lineItems.push({ name: 'Delivery — Flat rate UK', priceInPence: 595, quantity: 1 })
           localStorage.setItem('cane-compass-last-order', JSON.stringify({ items, counts, total, email, savedAt: Date.now() }))
           const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lineItems, email }) })

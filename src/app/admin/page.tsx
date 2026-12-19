@@ -207,7 +207,7 @@ const formatItems = (items: any) => {
         <p style={{ fontSize: 14, margin: '4px 0', lineHeight: 1.5 }}><strong>Items:</strong> {formatItems(o.items)}</p>
         <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <span style={{ padding: '4px 10px', borderRadius: 20, background: o.status === 'delivered' ? '#d4edda' : o.status === 'shipped' ? '#fff3cd' : '#e8f0fe', fontSize: 13 }}>Status: {o.status || 'paid'}</span>
-          <button onClick={() => updateOrderStatus(o, 'shipped')} style={{ display: o.source === 'in_person' ? 'none' : 'inline-block', padding: '6px 12px', borderRadius: 20, border: '1px solid #ccc', background: '#fff' }}>Mark Shipped + Email</button>
+          <button onClick={() => updateOrderStatus(o, 'shipped')} style={{ display: o.source === 'in_person' ? 'none' : 'inline-block', padding: '6px 12px', borderRadius: 20, border: '1px solid #ccc', background: '#142733', color: '#fff' }}>Mark Shipped + Email</button>
           <button onClick={() => updateOrderStatus(o, 'delivered')} style={{ display: o.source === 'in_person' ? 'none' : 'inline-block', padding: '6px 12px', borderRadius: 20, border: '1px solid #ccc', background: '#fff' }}>Mark Delivered + Email</button>
         </div>
         <div style={{ display: o.source === 'in_person' ? 'none' : 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>

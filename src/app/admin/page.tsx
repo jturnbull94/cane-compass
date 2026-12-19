@@ -7,7 +7,13 @@ type Order = {
   id: number
   email: string | null
   total: number | null
+  subtotal_pence: number | null
+  delivery_pence: number | null
+  total_pence: number | null
   status: string | null
+  source: string | null
+  payment_method: string | null
+  notes: string | null
   created_at: string | null
   items: any
 }
@@ -197,14 +203,14 @@ const formatItems = (items: any) => {
           <strong>Order #{o.id}</strong>
           <span>{o.created_at ? new Date(o.created_at).toLocaleDateString('en-GB') : ''}</span>
         </div>
-        <p style={{ margin: '8px 0' }}>{o.email} • £{o.total ? Number(o.total).toFixed(2) : '-'}</p>
+        <p style={{ margin: '8px 0' }}>{o.email} • £{o.total_pence != null ? (Number(o.total_pence) / 100).toFixed(2) : '-'}{o.source === 'in_person' ? ' • In-person · Monzo' : ''}</p>
         <p style={{ fontSize: 14, margin: '4px 0', lineHeight: 1.5 }}><strong>Items:</strong> {formatItems(o.items)}</p>
         <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <span style={{ padding: '4px 10px', borderRadius: 20, background: o.status === 'delivered' ? '#d4edda' : o.status === 'shipped' ? '#fff3cd' : '#e8f0fe', fontSize: 13 }}>Status: {o.status || 'paid'}</span>
-          <button onClick={() => updateOrderStatus(o, 'shipped')} style={{ padding: '6px 12px', borderRadius: 20, border: '1px solid #ccc', background: '#fff' }}>Mark Shipped + Email</button>
-          <button onClick={() => updateOrderStatus(o, 'delivered')} style={{ padding: '6px 12px', borderRadius: 20, border: '1px solid #ccc', background: '#fff' }}>Mark Delivered + Email</button>
+          <button onClick={() => updateOrderStatus(o, 'shipped')} style={{ display: o.source === 'in_person' ? 'none' : 'inline-block', padding: '6px 12px', borderRadius: 20, border: '1px solid #ccc', background: '#fff' }}>Mark Shipped + Email</button>
+          <button onClick={() => updateOrderStatus(o, 'delivered')} style={{ display: o.source === 'in_person' ? 'none' : 'inline-block', padding: '6px 12px', borderRadius: 20, border: '1px solid #ccc', background: '#fff' }}>Mark Delivered + Email</button>
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: o.source === 'in_person' ? 'none' : 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
           <button onClick={() => resendOrderEmail(o, 'confirmation')} style={{ padding: '6px 12px', borderRadius: 20, border: '1px solid #eee', background: '#f9f9f9', fontSize: 13 }}>Resend Confirmation</button>
           <button onClick={() => resendOrderEmail(o, 'shipped')} style={{ padding: '6px 12px', borderRadius: 20, border: '1px solid #eee', background: '#f9f9f9', fontSize: 13 }}>Resend Shipped Email</button>
           <button onClick={() => resendOrderEmail(o, 'delivered')} style={{ padding: '6px 12px', borderRadius: 20, border: '1px solid #eee', background: '#f9f9f9', fontSize: 13 }}>Resend Delivered Email</button>

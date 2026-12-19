@@ -40,6 +40,12 @@ export default function Admin() {
   const [rums, setRums] = useState<Rum[]>([])
   const [signups, setSignups] = useState<Signup[]>([])
   const [loading, setLoading] = useState(false)
+  const [saleRumId, setSaleRumId] = useState('')
+  const [saleQty, setSaleQty] = useState('1')
+  const [saleTotal, setSaleTotal] = useState('')
+  const [salePayment, setSalePayment] = useState('monzo')
+  const [saleNotes, setSaleNotes] = useState('')
+  const [saleSaving, setSaleSaving] = useState(false)
 
   const loadAll = async () => {
     setLoading(true)
@@ -55,6 +61,63 @@ export default function Admin() {
   useEffect(() => {
     if (unlocked) loadAll()
   }, [unlocked])
+
+  const recordInPersonSale = async () => {
+    const rum = rums.find(r => String(r.id) === saleRumId)
+    const qty = parseInt(saleQty, 10)
+    const total = parseFloat(saleTotal)
+    if (!rum) { alert('Pick a bottle first'); return }
+    if (!qty || qty < 1) { alert('Quantity must be at least 1'); return }
+    if (!total || total <= 0) { alert('Enter the total amount received'); return }
+    if ((rum.stock_quantity || 0) < qty) { alert('Not enough stock: only ' + (rum.stock_quantity || 0) + ' left'); return }
+    if (!confirm('Record in-person sale?\n\n' + rum.name + ' x ' + qty + '\nTotal received: £' + total.toFixed(2) + '\nPayment: ' + salePayment + '\n\nThis will deduct stock.')) return
+
+    setSaleSaving(true)
+    const totalPence = Math.round(total * 100)
+    const unitPrice = Math.round((total / qty) * 100) / 100
+
+    const { data: updated, error: stockError } = await supabase
+      .from('rums')
+      .update({ stock_quantity: (rum.stock_quantity || 0) - qty })
+      .eq('id', rum.id)
+      .eq('stock_quantity', rum.stock_quantity)
+      .select('id')
+
+    if (stockError || !updated || updated.length === 0) {
+      setSaleSaving(false)
+      alert('Stock update failed, sale NOT recorded. Refresh and try again.' + (stockError ? '\n' + stockError.message : ''))
+      return
+    }
+
+    const { error: orderError } = await supabase.from('orders').insert({
+      email: 'in-person@cane-compass.co.uk',
+      items: [{ name: rum.name, price: unitPrice, quantity: qty }],
+      subtotal_pence: totalPence,
+      delivery_pence: 0,
+      total_pence: totalPence,
+      stripe_session_id: null,
+      status: 'paid',
+      source: 'in_person',
+      payment_method: salePayment,
+      notes: saleNotes || null,
+    })
+
+    if (orderError) {
+      await supabase.from('rums').update({ stock_quantity: rum.stock_quantity }).eq('id', rum.id)
+      setSaleSaving(false)
+      alert('Order insert failed, stock put back. Sale NOT recorded.\n' + orderError.message)
+      return
+    }
+
+    setSaleRumId('')
+    setSaleQty('1')
+    setSaleTotal('')
+    setSaleNotes('')
+    setSaleSaving(false)
+    await loadAll()
+    alert('Sale recorded: ' + rum.name + ' x ' + qty + ' for £' + total.toFixed(2))
+  }
+
 
   const checkPassword = () => {
     // Change this to your own password - we'll move it to Vercel env next
@@ -180,6 +243,75 @@ const formatItems = (items: any) => {
 
       {tab === 'orders' && (
   <div>
+              <div style={{ border: '1px solid #eee', borderRadius: 16, padding: 16, marginBottom: 16, background: '#fff' }}>
+            <h3 style={{ margin: '0 0 12px' }}>Record in-person sale</h3>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <select
+                value={saleRumId}
+                onChange={e => {
+                  setSaleRumId(e.target.value)
+                  const rum = rums.find(r => String(r.id) === e.target.value)
+                  const qty = parseInt(saleQty, 10) || 1
+                  if (rum && rum.price) setSaleTotal((rum.price * qty).toFixed(2))
+                }}
+                style={{ padding: '8px 12px', borderRadius: 20, border: '1px solid #ccc', maxWidth: '100%' }}
+              >
+                <option value=''>Pick a bottle...</option>
+                {rums.filter(r => r.is_active).map(r => (
+                  <option key={r.id} value={r.id}>{r.name} — £{r.price?.toFixed(2)} (stock {r.stock_quantity ?? 0})</option>
+                ))}
+              </select>
+              <input
+                type='number'
+                min='1'
+                value={saleQty}
+                onChange={e => {
+                  setSaleQty(e.target.value)
+                  const rum = rums.find(r => String(r.id) === saleRumId)
+                  const qty = parseInt(e.target.value, 10) || 0
+                  if (rum && rum.price && qty > 0) setSaleTotal((rum.price * qty).toFixed(2))
+                }}
+                style={{ width: 70, padding: '8px 12px', borderRadius: 20, border: '1px solid #ccc' }}
+                aria-label='Quantity'
+              />
+              <input
+                type='number'
+                step='0.01'
+                min='0'
+                value={saleTotal}
+                onChange={e => setSaleTotal(e.target.value)}
+                placeholder='Total £'
+                style={{ width: 110, padding: '8px 12px', borderRadius: 20, border: '1px solid #ccc' }}
+                aria-label='Total received in pounds'
+              />
+              <select
+                value={salePayment}
+                onChange={e => setSalePayment(e.target.value)}
+                style={{ padding: '8px 12px', borderRadius: 20, border: '1px solid #ccc' }}
+                aria-label='Payment method'
+              >
+                <option value='monzo'>Monzo</option>
+                <option value='cash'>Cash</option>
+                <option value='card_reader'>Card reader</option>
+              </select>
+              <input
+                type='text'
+                value={saleNotes}
+                onChange={e => setSaleNotes(e.target.value)}
+                placeholder='Notes (optional)'
+                style={{ flex: '1 1 160px', padding: '8px 12px', borderRadius: 20, border: '1px solid #ccc' }}
+              />
+              <button
+                onClick={recordInPersonSale}
+                disabled={saleSaving}
+                style={{ padding: '8px 16px', borderRadius: 20, border: '1px solid #142733', background: '#142733', color: '#fff', cursor: 'pointer' }}
+              >
+                {saleSaving ? 'Saving...' : 'Record sale'}
+              </button>
+            </div>
+            <p style={{ margin: '10px 0 0', fontSize: 13, color: '#666' }}>Total pre-fills from the shop price. Overwrite it if you agreed a different price, record what actually landed in Monzo.</p>
+          </div>
+    
     <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
       {(['all', 'paid', 'shipped', 'delivered'] as const).map((f) => (
         <button

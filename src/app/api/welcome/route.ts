@@ -3,7 +3,11 @@ import { Resend } from 'resend';
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(req: Request) {
-  const { email } = await req.json();
+    const { email, firstName } = await req.json();
+  const safeFirstName = typeof firstName === 'string'
+    ? firstName.trim().replace(/[<>&"']/g, '').slice(0, 40)
+    : '';
+  const greeting = safeFirstName ? `Hi ${safeFirstName},` : 'Hi there,';
 
   if (!email) {
     return Response.json({ error: 'Email required' }, { status: 400 });
@@ -23,6 +27,7 @@ export async function POST(req: Request) {
             </div>
             <div style="padding:28px;">
               <h1 style="font-family:Georgia,serif;font-size:26px;margin:0 0 12px;">Welcome aboard 🧭</h1>
+                 <p style="font-size:16px;line-height:1.6;">${greeting}</p>
               <p style="font-size:16px;line-height:1.6;">Thanks for joining Compass Club. You're in.</p>
               <p style="font-size:16px;line-height:1.6;">Here's your code for 10% off your first order:</p>
               <div style="text-align:center;background:#F3EBDD;border:1px dashed #A97B3F;border-radius:10px;padding:16px;margin:16px 0;">

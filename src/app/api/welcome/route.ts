@@ -36,7 +36,7 @@ export async function POST(req: Request) {
               </div>
               <p style="font-size:16px;line-height:1.6;">Not sure where to start? Take the 60-second quiz:</p>
               <p style="text-align:center;margin:20px 0;"><a href="https://cane-compass.co.uk/quiz" style="display:inline-block;background:#142733;color:#fff;text-decoration:none;padding:12px 24px;border-radius:24px;font-size:15px;">Take the Quiz →</a></p>
-              <p style="font-size:14px;opacity:0.7;">— James, Cane Compass<br>8 Regal Drive, Darlington, DL1 3EX</p>
+              <p style="font-size:14px;opacity:0.7;">— James, Cane Compass<br>Darlington, UK</p>
             </div>
             <div style="background:#F3EBDD;padding:14px;text-align:center;font-size:12px;opacity:0.7;">You joined Compass Club at cane-compass.co.uk</div>
           </div>

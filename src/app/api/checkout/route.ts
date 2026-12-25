@@ -17,6 +17,7 @@ export async function POST(req: Request) {
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
+      allow_promotion_codes: true,
       // This is what makes Stripe ask for email + addresses
       customer_email: customerEmail || undefined,
       billing_address_collection: 'required',

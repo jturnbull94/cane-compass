@@ -22,7 +22,7 @@ export async function POST(req: Request) {
             <p style="font-size:16px;line-height:1.6;">It should arrive in 2-3 working days.</p>
             <p style="font-size:16px;line-height:1.6;">While you wait, here's a recipe to try first:</p>
             <p style="text-align:center;margin:20px 0;"><a href="https://cane-compass.co.uk/cocktails" style="display:inline-block;background:#142733;color:#fff;text-decoration:none;padding:12px 24px;border-radius:24px;font-size:15px;">Cocktails →</a></p>
-            <p style="font-size:14px;opacity:0.7;">— James, Cane Compass</p>
+            <p style="font-size:14px;opacity:0.7;">— James, Cane Compass<br>Cane Compass Ltd · Company No. 17450161<br>71-75 Shelton Street, Covent Garden, London, WC2H 9JQ</p>
           </div>
         </div>
       </div>

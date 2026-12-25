@@ -32,7 +32,7 @@ export async function POST(req: Request) {
             <p style="font-size:16px;line-height:1.6;">Stock is limited on some of these — especially Hampden 8YO and Appleton 12YO.</p>
             <p style="text-align:center;margin:20px 0;"><a href="https://cane-compass.co.uk/basket" style="display:inline-block;background:#142733;color:#fff;text-decoration:none;padding:12px 24px;border-radius:24px;font-size:15px;">Complete Your Order →</a></p>
             <p style="font-size:14px;opacity:0.7;">Not sure which one to pick? Take the 60-second quiz:<br><a href="https://cane-compass.co.uk/quiz" style="color:#142733;">cane-compass.co.uk/quiz</a></p>
-            <p style="font-size:14px;opacity:0.7;">— James, Cane Compass</p>
+            <p style="font-size:14px;opacity:0.7;">— James, Cane Compass<br>Cane Compass Ltd · Company No. 17450161<br>71-75 Shelton Street, Covent Garden, London, WC2H 9JQ</p>
           </div>
           <div style="background:#F3EBDD;padding:14px;text-align:center;font-size:12px;opacity:0.7;">If you already bought this, ignore this email — your order is on its way.</div>
         </div>

@@ -28,7 +28,7 @@ export async function POST(req: Request) {
             <h3 style="font-family:Georgia,serif;">What you ordered:</h3>
             <ul style="font-size:15px;line-height:1.7;">${itemsHtml}</ul>
             <p style="font-size:16px;"><strong>Total: £${Number(total || 0).toFixed(2)}</strong> (includes £5.95 delivery)</p>
-            <p style="font-size:14px;opacity:0.7;">Any problems? Reply to this email — it comes straight to me.<br>— James, Cane Compass</p>
+            <p style="font-size:14px;opacity:0.7;">Any problems? Reply to this email — it comes straight to me.<br>— James, Cane Compass<br>Cane Compass Ltd · Company No. 17450161<br>71-75 Shelton Street, Covent Garden, London, WC2H 9JQ</p>
           </div>
         </div>
       </div>

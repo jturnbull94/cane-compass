@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase'
 
 export default function EmailSignup({ source = 'footer' }: { source?: string }) {
   const [email, setEmail] = useState('')
+  const [firstName, setFirstName] = useState('')
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
 
@@ -17,7 +18,7 @@ export default function EmailSignup({ source = 'footer' }: { source?: string }) 
     }
     const { error } = await supabase
       .from('email_signups')
-      .insert([{ email: email.trim().toLowerCase(), source }])
+      .insert([{ email: email.trim().toLowerCase(), first_name: firstName.trim() || null, source }])
     if (error) {
       if (error.code === '23505') {
         setDone(true)
@@ -32,7 +33,7 @@ export default function EmailSignup({ source = 'footer' }: { source?: string }) 
       await fetch('/api/welcome', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), firstName: firstName.trim() || null }),
       });
     } catch {
       // Don't block signup if email fails
@@ -42,7 +43,7 @@ export default function EmailSignup({ source = 'footer' }: { source?: string }) 
   if (done) {
     return (
       <p style={{ color: '#C9A86A', fontWeight: 700, margin: 0 }}>
-        Thanks — you&apos;re on the list! We&apos;ll be in touch.
+        Thanks{firstName.trim() ? `, ${firstName.trim()}` : ''} – you&apos;re on the list! We&apos;ll be in touch.
       </p>
     )
   }
@@ -50,10 +51,19 @@ export default function EmailSignup({ source = 'footer' }: { source?: string }) 
   return (
     <form onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
       <input
+        type="text"
+        value={firstName}
+        onChange={(e) => setFirstName(e.target.value)}
+        placeholder="First name (optional)"
+        autoComplete="given-name"
+        style={{ flex: 1, minWidth: 140, background: '#fff', color: '#142733' }}
+      />
+      <input
         type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="Your email"
+        autoComplete="email"
         required
         style={{ flex: 1, minWidth: 180, background: '#fff', color: '#142733' }}
       />

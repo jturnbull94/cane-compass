@@ -91,6 +91,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   </div>
   <div style={{ maxWidth: 1100, margin: '28px auto 0', paddingTop: 16, borderTop: '1px solid rgba(243,235,221,0.2)', fontSize: 13, textAlign: 'center', opacity: 0.7 }}>
     © {new Date().getFullYear()} Cane Compass. Please drink responsibly. You must be 18+ to purchase alcohol.
+  <br />
+  Cane Compass Ltd · Company No. 17450161 · Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ
   </div>
 </footer>
         <AgeGate />

@@ -7,7 +7,10 @@ export async function POST(req: Request) {
   const safeFirstName = typeof firstName === 'string'
     ? firstName.trim().replace(/[<>&"']/g, '').slice(0, 40)
     : '';
-  const greeting = safeFirstName ? `Hi ${safeFirstName},` : 'Hi there,';
+    const displayName = safeFirstName
+    ? safeFirstName.charAt(0).toUpperCase() + safeFirstName.slice(1)
+    : '';
+  const greeting = displayName ? `Hi ${displayName},` : 'Hi there,';
 
   if (!email) {
     return Response.json({ error: 'Email required' }, { status: 400 });
@@ -36,7 +39,7 @@ export async function POST(req: Request) {
               </div>
               <p style="font-size:16px;line-height:1.6;">Not sure where to start? Take the 60-second quiz:</p>
               <p style="text-align:center;margin:20px 0;"><a href="https://cane-compass.co.uk/quiz" style="display:inline-block;background:#142733;color:#fff;text-decoration:none;padding:12px 24px;border-radius:24px;font-size:15px;">Take the Quiz →</a></p>
-              <p style="font-size:14px;opacity:0.7;">— James, Cane Compass<br>Darlington, UK</p>
+              <p style="font-size:14px;opacity:0.7;">— James, Cane Compass<br>Cane Compass Ltd · Company No. 17450161<br>71-75 Shelton Street, Covent Garden, London, WC2H 9JQ</p>
             </div>
             <div style="background:#F3EBDD;padding:14px;text-align:center;font-size:12px;opacity:0.7;">You joined Compass Club at cane-compass.co.uk</div>
           </div>

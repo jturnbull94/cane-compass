@@ -4,8 +4,25 @@ import EmailSignup from '../components/EmailSignup'
 import Script from 'next/script';
 
 export const metadata = {
-  title: 'Cane Compass | UK Rum Shop',
-  description: 'A carefully chosen collection of Caribbean rum — with flavours, stills, and serves.',
+  metadataBase: new URL('https://cane-compass.co.uk'),
+  title: {
+    default: 'Cane Compass | UK Rum Shop',
+    template: '%s | Cane Compass',
+  },
+  description: 'A carefully chosen collection of Caribbean rum, with flavours, stills, and serves. Small UK rum shop run from Darlington.',
+  openGraph: {
+    type: 'website',
+    siteName: 'Cane Compass',
+    title: 'Cane Compass | UK Rum Shop',
+    description: 'A carefully chosen collection of Caribbean rum, with flavours, stills, and serves.',
+    url: 'https://cane-compass.co.uk',
+    locale: 'en_GB',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Cane Compass | UK Rum Shop',
+    description: 'A carefully chosen collection of Caribbean rum, with flavours, stills, and serves.',
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -29,15 +29,25 @@ export default function CheckoutSuccess() {
           price: it.price,
           quantity: lastOrder.counts?.[it.key] || 1,
         }))
-        const subtotalPence = Math.round((lastOrder.total || 0) * 100)
-        const totalPence = subtotalPence + 595
+          const sessionId = new URLSearchParams(window.location.search).get('session_id')
+        if (!sessionId) throw new Error('Missing payment session. If you were charged, email james@cane-compass.co.uk and we will sort it.')
+
+        const verifyRes = await fetch(`/api/verify-session?session_id=${encodeURIComponent(sessionId)}`)
+        const verified = await verifyRes.json()
+        if (!verifyRes.ok || !verified.paid) {
+          throw new Error(verified.error || 'Payment could not be verified')
+        }
+
+        const totalPence = verified.totalPence
+        const deliveryPence = verified.deliveryPence
+        const subtotalPence = totalPence - deliveryPence
 
         // 1. Save order — and actually check if it worked
         const { data, error } = await supabase.from('orders').insert({
-          email: lastOrder.email || null,
+          email: verified.email || lastOrder.email || null,
           items,
           subtotal_pence: subtotalPence,
-          delivery_pence: 595,
+          delivery_pence: deliveryPence,
           total_pence: totalPence,
           status: 'paid',
         }).select().single()
@@ -45,12 +55,13 @@ export default function CheckoutSuccess() {
         if (error) throw error
 
         // 2. Send confirmation email to customer + alert to you
-        if (lastOrder.email) {
+        const orderEmail = verified.email || lastOrder.email
+        if (orderEmail) {
           await fetch('/api/order-confirmation', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              email: lastOrder.email,
+              email: orderEmail,
               orderId: data?.id || 'Unknown',
               total: totalPence / 100,
               items,

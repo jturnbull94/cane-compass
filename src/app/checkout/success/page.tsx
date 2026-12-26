@@ -53,7 +53,28 @@ export default function CheckoutSuccess() {
           stripe_session_id: sessionId,
         }).select().single()
 
-        if (error) throw error
+        if (error) {
+          if (error.code === '23505') {
+            localStorage.setItem('cane-compass-last-order-saved', raw)
+            localStorage.removeItem('cane-compass-basket')
+            setStatus('saved')
+            return
+          }
+          throw error
+        }
+
+        // Deduct stock, including gift set components. Only runs after a
+        // successful new order insert, so duplicates cannot deduct twice.
+        const stockItems = (lastOrder.items || []).map((it: any) => ({
+          key: it.key,
+          quantity: lastOrder.counts?.[it.key] || 1,
+        }))
+        const { error: stockError } = await supabase.rpc('deduct_order_stock', {
+          p_items: stockItems,
+        })
+        if (stockError) {
+          console.error('Stock deduction failed', stockError)
+        }
 
         // 2. Send confirmation email to customer + alert to you
         const orderEmail = verified.email || lastOrder.email

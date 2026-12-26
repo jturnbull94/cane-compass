@@ -10,6 +10,9 @@ export async function POST(req: Request) {
     const body = await req.json()
     const lineItems = body.lineItems as { name: string, priceInPence: number, quantity: number }[]
     const customerEmail = body.email as string | undefined
+    const productItems = lineItems.filter(
+      (it) => !it.name.toLowerCase().startsWith('delivery')
+    )
 
     if (!lineItems || !lineItems.length) {
       return NextResponse.json({ error: 'No items' }, { status: 400 })
@@ -21,19 +24,31 @@ export async function POST(req: Request) {
       // This is what makes Stripe ask for email + addresses
       customer_email: customerEmail || undefined,
       billing_address_collection: 'required',
-      shipping_address_collection: {
+            shipping_address_collection: {
         allowed_countries: ['GB'],
       },
+      shipping_options: [
+        {
+          shipping_rate_data: {
+            type: 'fixed_amount',
+            fixed_amount: {
+              amount: 595,
+              currency: 'gbp',
+            },
+            display_name: 'Flat rate UK delivery',
+          },
+        },
+      ],
       phone_number_collection: {
         enabled: true,
       },
-      line_items: lineItems.map((it) => ({
-        quantity: it.quantity,
-        price_data: {
-          currency: 'gbp',
-          product_data: { name: it.name },
-          unit_amount: it.priceInPence,
-        },
+      line_items: productItems.map((it) => ({
+      quantity: it.quantity,
+      price_data: {
+        currency: 'gbp',
+        product_data: { name: it.name },
+        unit_amount: it.priceInPence,
+      },
       })),
       // Pass session_id back so success page can verify with Stripe
       success_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://cane-compass.co.uk'}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,

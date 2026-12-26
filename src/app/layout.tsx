@@ -58,6 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <a href="/quiz" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Quiz</a>
               <a href="/compare" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Compare</a>
               <a href="/cocktails" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Cocktails</a>
+              <a href="/guides" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Guides</a>
               <a href="/journal" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Journal</a>
               <a href="/orders" style={{ color: '#F3EBDD', textDecoration: 'none' }}>Orders</a>
               <a href="/basket" style={{ color: '#C9A86A', textDecoration: 'none' }}>Basket →</a>
@@ -93,6 +94,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <a href="/shop" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Shop rum</a>
       <a href="/quiz" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Take the quiz</a>
       <a href="/cocktails" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Cocktails</a>
+      <a href="/guides" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Rum guides</a>
       <a href="/journal" style={{ color: '#F3EBDD', textDecoration: 'none', display: 'block' }}>Journal</a>
     </div>
 

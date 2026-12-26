@@ -50,6 +50,7 @@ export default function CheckoutSuccess() {
           delivery_pence: deliveryPence,
           total_pence: totalPence,
           status: 'paid',
+          stripe_session_id: sessionId,
         }).select().single()
 
         if (error) throw error

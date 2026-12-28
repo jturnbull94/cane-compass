@@ -7,8 +7,9 @@ export default function Delivery() {
       <h2 style={{ fontSize: 28, marginTop: 24 }}>Delivery</h2>
       <ul style={{ lineHeight: 1.8, opacity: 0.9 }}>
         <li><strong>UK only</strong> — we currently deliver to UK addresses only.</li>
-        <li><strong>Paid delivery</strong> — delivery is charged at checkout. We do not currently offer free delivery.</li>
+        <li><strong>Paid delivery</strong> — flat rate £5.95 per order, charged at checkout. We do not currently offer free delivery.</li>
         <li><strong>Dispatch</strong> — orders are packed carefully and dispatched within 2-3 working days.</li>
+        <li><strong>Courier delivery</strong> — allow a further 2-3 working days after dispatch.</li>
         <li><strong>Age check</strong> — you must be 18+ to order. The courier may ask for ID on delivery.</li>
         <li><strong>Packaging</strong> — bottles are packed securely to travel safely.</li>
       </ul>

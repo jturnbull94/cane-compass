@@ -45,7 +45,7 @@ await resend.emails.send({
       <p><strong>Customer:</strong> ${email}</p>
       <p><strong>Total:</strong> £${Number(total || 0).toFixed(2)}</p>
       <ul>${itemsHtml}</ul>
-      <p><a href="https://cane-compass.co.uk/admin">Open Admin →</a></p>
+      <p><a href="https://www.cane-compass.co.uk/admin">Open Admin →</a></p>
     </div>
   `,
 });

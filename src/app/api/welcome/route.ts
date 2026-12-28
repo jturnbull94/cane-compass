@@ -38,7 +38,7 @@ export async function POST(req: Request) {
                 <div style="font-size:13px;opacity:0.7;">Use at checkout on cane-compass.co.uk</div>
               </div>
               <p style="font-size:16px;line-height:1.6;">Not sure where to start? Take the 60-second quiz:</p>
-              <p style="text-align:center;margin:20px 0;"><a href="https://cane-compass.co.uk/quiz" style="display:inline-block;background:#142733;color:#fff;text-decoration:none;padding:12px 24px;border-radius:24px;font-size:15px;">Take the Quiz →</a></p>
+              <p style="text-align:center;margin:20px 0;"><a href="https://www.cane-compass.co.uk/quiz" style="display:inline-block;background:#142733;color:#fff;text-decoration:none;padding:12px 24px;border-radius:24px;font-size:15px;">Take the Quiz →</a></p>
               <p style="font-size:14px;opacity:0.7;">— James, Cane Compass<br>Cane Compass Ltd · Company No. 17450161<br>71-75 Shelton Street, Covent Garden, London, WC2H 9JQ</p>
             </div>
             <div style="background:#F3EBDD;padding:14px;text-align:center;font-size:12px;opacity:0.7;">You joined Compass Club at cane-compass.co.uk</div>

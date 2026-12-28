@@ -20,7 +20,7 @@ export async function POST(req: Request) {
             <h1 style="font-family:Georgia,serif;font-size:26px;margin:0 0 12px;">It's here! 🥃</h1>
             <p style="font-size:16px;line-height:1.6;">Order <strong>#${orderId}</strong> has been delivered.</p>
             <p style="font-size:16px;line-height:1.6;">Not sure where to start? Take the 60-second quiz to find your perfect serve:</p>
-            <p style="text-align:center;margin:20px 0;"><a href="https://cane-compass.co.uk/quiz" style="display:inline-block;background:#142733;color:#fff;text-decoration:none;padding:12px 24px;border-radius:24px;font-size:15px;">Take the Quiz →</a></p>
+            <p style="text-align:center;margin:20px 0;"><a href="https://www.cane-compass.co.uk/quiz" style="display:inline-block;background:#142733;color:#fff;text-decoration:none;padding:12px 24px;border-radius:24px;font-size:15px;">Take the Quiz →</a></p>
             <p style="font-size:16px;line-height:1.6;">Enjoy it — and tag us @cane_compass_rums if you pour one.</p>
             <p style="font-size:14px;opacity:0.7;">— James, Cane Compass<br>Cane Compass Ltd · Company No. 17450161<br>71-75 Shelton Street, Covent Garden, London, WC2H 9JQ</p>
           </div>

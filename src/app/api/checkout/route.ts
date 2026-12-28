@@ -51,8 +51,8 @@ export async function POST(req: Request) {
       },
       })),
       // Pass session_id back so success page can verify with Stripe
-      success_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://cane-compass.co.uk'}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://cane-compass.co.uk'}/basket`,
+      success_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://www.cane-compass.co.uk'}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://www.cane-compass.co.uk'}/basket`,
     })
 
     return NextResponse.json({ url: session.url })

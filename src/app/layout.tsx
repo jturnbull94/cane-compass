@@ -4,18 +4,18 @@ import EmailSignup from '../components/EmailSignup'
 import Script from 'next/script';
 
 export const metadata = {
-  metadataBase: new URL('https://cane-compass.co.uk'),
+  metadataBase: new URL('https://www.cane-compass.co.uk'),
   title: {
-    default: 'Cane Compass | UK Rum Shop',
+    default: 'Specialist Caribbean Rum Shop UK | Cane Compass',
     template: '%s | Cane Compass',
   },
-  description: 'A carefully chosen collection of Caribbean rum, with flavours, stills, and serves. Small UK rum shop run from Darlington.',
+  description: 'Buy curated Jamaican, Barbados and Guyanese rum online in the UK. Flavours, stills and serves explained. £5.95 flat delivery from a small Darlington rum shop.',
   openGraph: {
     type: 'website',
     siteName: 'Cane Compass',
     title: 'Cane Compass | UK Rum Shop',
     description: 'A carefully chosen collection of Caribbean rum, with flavours, stills, and serves.',
-    url: 'https://cane-compass.co.uk',
+    url: 'https://www.cane-compass.co.uk',
     locale: 'en_GB',
   },
   twitter: {

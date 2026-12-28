@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api/
-Sitemap: https://cane-compass.co.uk/sitemap.xml
+Sitemap: https://www.cane-compass.co.uk/sitemap.xml

@@ -5,7 +5,7 @@ const supabase = createClient(
   process.env.SUPABASE_SECRET_KEY!
 );
 
-const SITE = 'https://cane-compass.co.uk';
+const SITE = 'https://www.cane-compass.co.uk';
 
 // Exact photo extension per rum sku, from public/rum
 const RUM_PHOTO_EXT: Record<string, string> = {

@@ -183,8 +183,7 @@ useEffect(() => {
             return
           }
           setEmailError('')
-          const lineItems = visibleItems.map((it) => ({ name: it.name, priceInPence: Math.round(it.price * 100), quantity: counts[it.key] || 1 }))
-          lineItems.push({ name: 'Delivery — Flat rate UK', priceInPence: 595, quantity: 1 })
+          const lineItems = visibleItems.map((it) => ({ key: it.key, quantity: counts[it.key] }))
           localStorage.setItem('cane-compass-last-order', JSON.stringify({ items, counts, total, email, savedAt: Date.now() }))
           const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lineItems, email }) })
           const data = await res.json()

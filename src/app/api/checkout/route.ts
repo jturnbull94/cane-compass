@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
+import { supabase } from '../../../../lib/supabase'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
   apiVersion: '2024-06-20' as any,
@@ -8,23 +9,76 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
 export async function POST(req: Request) {
   try {
     const body = await req.json()
-    const lineItems = body.lineItems as { name: string, priceInPence: number, quantity: number }[]
+    const requested = body.lineItems as { key: string, quantity: number }[]
     const customerEmail = body.email as string | undefined
-    const productItems = lineItems.filter(
-      (it) => !it.name.toLowerCase().startsWith('delivery')
-    )
 
-    if (!lineItems || !lineItems.length) {
+    if (!requested || !requested.length) {
       return NextResponse.json({ error: 'No items' }, { status: 400 })
+    }
+
+    // Merge duplicate keys, validate quantities are whole numbers
+    const merged = new Map<string, number>()
+    for (const it of requested) {
+      const qty = Number(it.quantity)
+      if (!it.key || !Number.isInteger(qty) || qty < 1) {
+        return NextResponse.json({ error: 'Invalid basket item' }, { status: 400 })
+      }
+      merged.set(it.key, (merged.get(it.key) || 0) + qty)
+    }
+
+    const rumIds: number[] = []
+    const giftIds: number[] = []
+    for (const key of merged.keys()) {
+      if (key.startsWith('rum-')) rumIds.push(Number(key.slice(4)))
+      else if (key.startsWith('gift-')) giftIds.push(Number(key.slice(5)))
+      else return NextResponse.json({ error: 'Unknown basket item' }, { status: 400 })
+    }
+
+    const [rumsRes, giftsRes] = await Promise.all([
+      rumIds.length
+        ? supabase.from('rums').select('id, name, price_pence, stock_quantity').in('id', rumIds)
+        : Promise.resolve({ data: [], error: null }),
+      giftIds.length
+        ? supabase.from('shop_products').select('id, name, price_pence, stock_quantity').in('id', giftIds)
+        : Promise.resolve({ data: [], error: null }),
+    ])
+
+    if (rumsRes.error || giftsRes.error) {
+      return NextResponse.json({ error: 'Could not verify basket, please try again' }, { status: 500 })
+    }
+
+    const catalogue = new Map<string, { name: string, price_pence: number, stock_quantity: number }>()
+    for (const r of rumsRes.data || []) catalogue.set(`rum-${r.id}`, r)
+    for (const g of giftsRes.data || []) catalogue.set(`gift-${g.id}`, g)
+
+    const lineItems = []
+    for (const [key, quantity] of merged.entries()) {
+      const product = catalogue.get(key)
+      if (!product) {
+        return NextResponse.json({ error: 'An item in your basket is no longer available' }, { status: 400 })
+      }
+      if (quantity > product.stock_quantity) {
+        return NextResponse.json(
+          { error: `Only ${product.stock_quantity} left of ${product.name}, please reduce the quantity` },
+          { status: 400 }
+        )
+      }
+      lineItems.push({
+        quantity,
+        price_data: {
+          currency: 'gbp',
+          product_data: { name: product.name },
+          unit_amount: product.price_pence,
+        },
+      })
     }
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       allow_promotion_codes: true,
-      // This is what makes Stripe ask for email + addresses
       customer_email: customerEmail || undefined,
       billing_address_collection: 'required',
-            shipping_address_collection: {
+      shipping_address_collection: {
         allowed_countries: ['GB'],
       },
       shipping_options: [
@@ -42,15 +96,10 @@ export async function POST(req: Request) {
       phone_number_collection: {
         enabled: true,
       },
-      line_items: productItems.map((it) => ({
-      quantity: it.quantity,
-      price_data: {
-        currency: 'gbp',
-        product_data: { name: it.name },
-        unit_amount: it.priceInPence,
+      line_items: lineItems,
+      metadata: {
+        basket: [...merged.entries()].map(([k, q]) => `${k}x${q}`).join(','),
       },
-      })),
-      // Pass session_id back so success page can verify with Stripe
       success_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://www.cane-compass.co.uk'}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://www.cane-compass.co.uk'}/basket`,
     })

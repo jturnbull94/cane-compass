@@ -90,6 +90,7 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}))
     const mode = body.mode as string
     const testEmail = body.testEmail as string | undefined
+    const onlyEmails = body.onlyEmails as string[] | undefined
 
     if (!['dry', 'test', 'live'].includes(mode)) {
       return NextResponse.json({ error: 'Mode must be dry, test or live' }, { status: 400 })
@@ -123,7 +124,11 @@ export async function POST(req: Request) {
     const targets =
       mode === 'test'
         ? list.filter((s) => s.email.toLowerCase() === (testEmail || '').toLowerCase())
-        : list
+        : onlyEmails && onlyEmails.length
+          ? list.filter((s) =>
+              onlyEmails.some((e) => e.toLowerCase() === s.email.toLowerCase())
+            )
+          : list
 
     if (mode === 'test' && targets.length === 0) {
       return NextResponse.json(
@@ -155,6 +160,8 @@ export async function POST(req: Request) {
       } else {
         sent++
       }
+
+      await new Promise((resolve) => setTimeout(resolve, 250))
     }
 
     return NextResponse.json({ mode, sent, failed: failures.length, failures })

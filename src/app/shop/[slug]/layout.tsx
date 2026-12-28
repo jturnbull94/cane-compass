@@ -6,7 +6,7 @@ const SITE = 'https://www.cane-compass.co.uk'
 async function getProduct(slug: string) {
   const { data: rum } = await supabase
     .from('rums')
-    .select('name, island, flavours, image, description, seo_description, brand, sku, price_pence, stock_quantity, slug')
+    .select('name, island, flavours, alt_text, description, seo_description, brand, sku, price_pence, stock_quantity, slug')
     .eq('slug', slug)
     .maybeSingle()
 
@@ -14,7 +14,8 @@ async function getProduct(slug: string) {
     return {
       name: rum.name,
       description: rum.seo_description || rum.description || '',
-      image: rum.image,
+      image: rum.sku ? `/rum/${rum.sku}.webp` : null,
+      alt: rum.alt_text || rum.name,
       brand: rum.brand,
       sku: rum.sku,
       price_pence: rum.price_pence,
@@ -33,7 +34,11 @@ async function getProduct(slug: string) {
     return {
       name: gift.name,
       description: gift.seo_description || gift.description || '',
-      image: gift.image_url,
+      image:
+        gift.image_url && (gift.image_url.startsWith('http') || gift.image_url.startsWith('/'))
+          ? gift.image_url
+          : null,
+      alt: gift.name,
       brand: 'Cane Compass',
       sku: gift.sku,
       price_pence: gift.price_pence,
@@ -74,7 +79,7 @@ export async function generateMetadata(
       url,
       siteName: 'Cane Compass',
       type: 'website',
-      images: image ? [{ url: image, alt: product.name }] : undefined,
+      images: image ? [{ url: image, alt: product.alt }] : undefined,
     },
   }
 }

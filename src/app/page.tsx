@@ -9,7 +9,7 @@ export default function Home() {
 const [mounted, setMounted] = useState(false)
 useEffect(() => {
   setMounted(true)
-  supabase.from('rums').select('id, name, sku, price').then(({ data }: any) => setRums(data || []))
+  supabase.from('rums').select('id, name, sku, price_pence, stock_quantity').gt('stock_quantity', 0).order('id').then(({ data }: any) => setRums(data || []))
 }, [])
   return (
     <div>
@@ -25,7 +25,7 @@ useEffect(() => {
     Rum, with a sense of direction.
   </h1>
   <p style={{ fontSize: 18, opacity: 0.85, maxWidth: 620, margin: '0 auto 24px', lineHeight: 1.6 }}>
-    A small, curated shop of Caribbean rum — no noise, just the good stuff. Find your rum, taste it, log it in your Journal.
+    Buy curated Jamaican, Barbados and Guyanese rum online in the UK. A small shop with no noise, just the good stuff, £5.95 flat delivery. Find your rum, taste it, log it in your Journal.
   </p>
   <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
     <a href="/shop" style={{ background: '#A97B3F', color: '#fff', padding: '14px 28px', borderRadius: 8, fontWeight: 700, textDecoration: 'none', fontSize: 16 }}>Shop the Rums →</a>
@@ -50,8 +50,8 @@ useEffect(() => {
             else img.style.display = 'none'
           }} />
         <h3 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 22, margin: '12px 0 4px' }}>{r.name}</h3>
-        <p style={{ fontWeight: 700, margin: '0 0 12px' }}>£{Number(r.price).toFixed(2)}</p>
-        <a href="/shop" style={{ background: '#142733', color: '#fff', padding: '10px 18px', borderRadius: 6, fontWeight: 700, textDecoration: 'none', display: 'inline-block' }}>Add to Basket</a>
+        <p style={{ fontWeight: 700, margin: '0 0 12px' }}>£{(Number(r.price_pence || 0) / 100).toFixed(2)}</p>
+        <a href="/shop" style={{ background: '#142733', color: '#fff', padding: '10px 18px', borderRadius: 6, fontWeight: 700, textDecoration: 'none', display: 'inline-block' }}>View in Shop</a>
       </div>
     ))}
   </div>
@@ -127,7 +127,7 @@ useEffect(() => {
         </div>
         <div className="card" style={{ background: '#142733', color: '#F3EBDD' }}>
           <h2 style={{ fontSize: 28, color: '#F3EBDD' }}>Gift Sets</h2>
-          <p style={{ opacity: 0.85 }}>Not sure? Gift a tasting set. Coming to Shop next.</p>
+          <p style={{ opacity: 0.85 }}>Not sure? Gift a bottle with two tasting glasses.</p>
           <Link href="/shop" style={{ fontWeight: 700, color: '#C9A86A' }}>Shop Gifts →</Link>
         </div>
       </div>

@@ -27,7 +27,11 @@ export default function Guides() {
         <div className="card">
           <h2 style={{ fontSize: 26 }}>Guyanese Rum</h2>
           <p style={{ opacity: 0.85, lineHeight: 1.6 }}>
-            Dark, rich and Demerara-deep. El Dorado 8YO and 12YO explained. Guide coming soon.
+            Dark, rich and Demerara-deep. What Guyanese rum tastes like, and whether to start
+            with El Dorado 8YO or 12YO.
+          </p>
+          <p style={{ marginTop: 12 }}>
+            <a href="/guides/guyanese-rum" style={{ fontWeight: 700 }}>Read the Guyanese guide →</a>
           </p>
         </div>
         <div className="card">

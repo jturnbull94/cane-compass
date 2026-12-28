@@ -26,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const { data: rums, error } = await supabase
     .from('rums')
-    .select('slug, created_at, is_active')
+    .select('slug, is_active')
     .eq('is_active', true)
 
   if (error) {
@@ -34,12 +34,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   console.log('Sitemap rums found:', rums?.length ?? 0)
 
-  const productPages: MetadataRoute.Sitemap = (rums || []).map((rum) => ({
-    url: `${SITE}/shop/${rum.slug}`,
-    lastModified: rum.created_at ? new Date(rum.created_at) : undefined,
-    changeFrequency: 'weekly',
-    priority: 0.9,
-  }))
+  const productPages: MetadataRoute.Sitemap = (rums || [])
+    .filter((rum) => rum.slug)
+    .map((rum) => ({
+      url: `${SITE}/shop/${rum.slug}`,
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    }))
 
   return [...staticPages, ...productPages]
 }

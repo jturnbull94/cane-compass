@@ -24,11 +24,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/terms`, changeFrequency: 'yearly', priority: 0.3 },
   ]
 
-  const { data: rums } = await supabase
+  const { data: rums, error } = await supabase
     .from('rums')
-    .select('slug, created_at')
+    .select('slug, created_at, is_active')
     .eq('is_active', true)
-    .not('slug', 'is', null)
+
+  if (error) {
+    console.error('Sitemap rums query failed:', error.message, error.code, error.details)
+  }
+  console.log('Sitemap rums found:', rums?.length ?? 0)
 
   const productPages: MetadataRoute.Sitemap = (rums || []).map((rum) => ({
     url: `${SITE}/shop/${rum.slug}`,

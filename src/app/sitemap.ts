@@ -24,13 +24,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const { data: rums } = await supabase
     .from('rums')
-    .select('slug, updated_at')
+    .select('slug, created_at')
     .eq('is_active', true)
     .not('slug', 'is', null)
 
   const productPages: MetadataRoute.Sitemap = (rums || []).map((rum) => ({
     url: `${SITE}/shop/${rum.slug}`,
-    lastModified: rum.updated_at ? new Date(rum.updated_at) : undefined,
+    lastModified: rum.created_at ? new Date(rum.created_at) : undefined,
     changeFrequency: 'weekly',
     priority: 0.9,
   }))

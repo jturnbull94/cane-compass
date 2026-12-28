@@ -37,8 +37,11 @@ export default function Guides() {
         <div className="card">
           <h2 style={{ fontSize: 26 }}>Jamaican Rum</h2>
           <p style={{ opacity: 0.85, lineHeight: 1.6 }}>
-            Pot still funk, tropical fruit and real character. Appleton, Hampden and Worthy Park.
-            Guide coming soon.
+            Pot still funk, tropical fruit and real character. Appleton, Hampden, Worthy Park
+            and Wray and Nephew, from gentle to full funk.
+          </p>
+          <p style={{ marginTop: 12 }}>
+            <a href="/guides/jamaican-rum" style={{ fontWeight: 700 }}>Read the Jamaican guide →</a>
           </p>
         </div>
       </div>

@@ -3,6 +3,9 @@ import { Resend } from 'resend';
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(req: Request) {
+    if (req.headers.get('x-cron-secret') !== process.env.CRON_SECRET) {
+    return Response.json({ error: 'Unauthorised' }, { status: 401 });
+  }
   const { email, items, total } = await req.json();
 
   if (!email || !items?.length) {
@@ -13,7 +16,7 @@ export async function POST(req: Request) {
     `<li>${i.name} x ${i.quantity || 1} — £${Number(i.price || 0).toFixed(2)}</li>`
   ).join('');
 
-  await resend.emails.send({
+  const { error } = await resend.emails.send({
     from: 'James at Cane Compass <james@cane-compass.co.uk>',
     to: email,
     subject: `You left something in your basket 🧭 — still want it?`,
@@ -39,6 +42,11 @@ export async function POST(req: Request) {
       </div>
     `,
   });
+
+  if (error) {
+    console.error('Abandoned basket email failed', error);
+    return Response.json({ error: 'Email failed' }, { status: 502 });
+  }
 
   return Response.json({ ok: true });
 }

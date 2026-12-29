@@ -137,7 +137,7 @@ export async function POST(req: Request) {
           })
           const totalPence = [...merged.entries()].reduce((sum, [key, quantity]) => {
             return sum + catalogue.get(key)!.price_pence * quantity
-          }, 0)
+          }, 595)
 
           const { error: captureError } = await supabaseAdmin
             .from('abandoned_baskets')

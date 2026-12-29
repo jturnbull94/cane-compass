@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
+import { createClient } from '@supabase/supabase-js'
 import { supabase } from '../../../../lib/supabase'
+
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SECRET_KEY!
+)
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
   apiVersion: '2024-06-20' as any,
@@ -103,6 +109,48 @@ export async function POST(req: Request) {
       success_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://www.cane-compass.co.uk'}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://www.cane-compass.co.uk'}/basket`,
     })
+
+    // Capture abandoned basket server-side. Anyone who reaches Stripe
+    // is recorded, no browser race, no partial email. Failure here must
+    // never block checkout, so it is wrapped and only logged.
+    if (customerEmail && customerEmail.includes('@')) {
+      try {
+        const email = customerEmail.trim().toLowerCase()
+        const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+
+        const { data: existing } = await supabaseAdmin
+          .from('abandoned_baskets')
+          .select('id')
+          .eq('email', email)
+          .is('emailed_at', null)
+          .gt('created_at', since)
+          .limit(1)
+
+        if (!existing || existing.length === 0) {
+          const items = [...merged.entries()].map(([key, quantity]) => {
+            const product = catalogue.get(key)!
+            return {
+              name: product.name,
+              price: product.price_pence / 100,
+              quantity,
+            }
+          })
+          const totalPence = [...merged.entries()].reduce((sum, [key, quantity]) => {
+            return sum + catalogue.get(key)!.price_pence * quantity
+          }, 0)
+
+          const { error: captureError } = await supabaseAdmin
+            .from('abandoned_baskets')
+            .insert({ email, items, total_pence: totalPence })
+
+          if (captureError) {
+            console.error('Abandoned basket capture failed', captureError)
+          }
+        }
+      } catch (e) {
+        console.error('Abandoned basket capture failed', e)
+      }
+    }
 
     return NextResponse.json({ url: session.url })
   } catch (e: any) {

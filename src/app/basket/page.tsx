@@ -113,21 +113,6 @@ export default function Basket() {
     const visibleItems = items.filter((it) => (counts[it.key] || 0) > 0)
   const total = items.reduce((sum, it) => sum + it.price * (counts[it.key] || 0), 0)
 
-// Save abandoned basket to Supabase so server can email them later
-useEffect(() => {
-  if (!email.includes('@') || keys.length === 0 || items.length === 0) return;
-  // Don't spam Supabase on every keystroke — only save once per basket
-  const key = `abandoned-saved-${email}-${keys.length}`;
-  if (localStorage.getItem(key)) return;
-  localStorage.setItem(key, '1');
-
-  supabase.from('abandoned_baskets').insert({
-    email,
-    items: items.map((it: any) => ({ name: it.name, price: it.price, quantity: counts[it.key] || 1 })),
-    total_pence: Math.round(total * 100),
-  }).then(() => {});
-}, [email, keys, items, total]);
-
   return (
     <div>
       <p style={{ letterSpacing: '0.3em', textTransform: 'uppercase', color: '#A97B3F', fontSize: 13, fontWeight: 700 }}>Basket</p>

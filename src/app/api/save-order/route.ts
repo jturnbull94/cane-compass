@@ -110,7 +110,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ saved: true, duplicate: true })
       }
       console.error('Order insert failed', insertError)
-      return NextResponse.json({ error: 'Order could not be saved' }, { status: 500 })
+      return NextResponse.json({ error: 'Order could not be saved: ' + insertError.code + ' ' + insertError.message + ' ' + (insertError.details || '') }, { status: 500 })
     }
 
     const { error: stockError } = await supabaseAdmin.rpc('deduct_order_stock', {

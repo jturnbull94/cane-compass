@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { supabase } from '../../../lib/supabase'
 
 type Order = {
   id: number
@@ -22,18 +21,22 @@ type Rum = {
   id: number
   name: string
   price: number | null
+  price_pence: number | null
   stock_quantity: number | null
   is_active: boolean | null
 }
 
 type Signup = {
   email: string
+  first_name: string | null
   created_at: string | null
+  unsubscribed_at: string | null
 }
 
 export default function Admin() {
   const [password, setPassword] = useState('')
   const [unlocked, setUnlocked] = useState(false)
+  const [authChecking, setAuthChecking] = useState(true)
   const [tab, setTab] = useState<'orders' | 'rums' | 'signups'>('orders')
   const [orderFilter, setOrderFilter] = useState<'all' | 'paid' | 'shipped' | 'delivered'>('all')
   const [orders, setOrders] = useState<Order[]>([])
@@ -47,20 +50,42 @@ export default function Admin() {
   const [saleNotes, setSaleNotes] = useState('')
   const [saleSaving, setSaleSaving] = useState(false)
 
+  const adminAction = async (payload: any) => {
+    const res = await fetch('/api/admin/action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || 'Admin action failed')
+    return data
+  }
+
   const loadAll = async () => {
     setLoading(true)
-    const { data: o } = await supabase.from('orders').select('*').order('created_at', { ascending: false })
-    if (o) setOrders(o as Order[])
-    const { data: r } = await supabase.from('rums').select('id, name, price, stock_quantity, is_active').order('name')
-    if (r) setRums(r as Rum[])
-    const { data: s } = await supabase.from('email_signups').select('*').order('created_at', { ascending: false })
-    if (s) setSignups(s as Signup[])
-    setLoading(false)
+    try {
+      const res = await fetch('/api/admin/data')
+      if (res.status === 401) {
+        setUnlocked(false)
+        return
+      }
+      if (!res.ok) throw new Error('Could not load admin data')
+      const data = await res.json()
+      setOrders(data.orders || [])
+      setRums(data.rums || [])
+      setSignups(data.signups || [])
+      setUnlocked(true)
+    } catch (e) {
+      console.error(e)
+    } finally {
+      setLoading(false)
+      setAuthChecking(false)
+    }
   }
 
   useEffect(() => {
-    if (unlocked) loadAll()
-  }, [unlocked])
+    loadAll()
+  }, [])
 
   const recordInPersonSale = async () => {
     const rum = rums.find(r => String(r.id) === saleRumId)
@@ -73,39 +98,18 @@ export default function Admin() {
     if (!confirm('Record in-person sale?\n\n' + rum.name + ' x ' + qty + '\nTotal received: £' + total.toFixed(2) + '\nPayment: ' + salePayment + '\n\nThis will deduct stock.')) return
 
     setSaleSaving(true)
-    const totalPence = Math.round(total * 100)
-    const unitPrice = Math.round((total / qty) * 100) / 100
-
-    const { data: updated, error: stockError } = await supabase
-      .from('rums')
-      .update({ stock_quantity: (rum.stock_quantity || 0) - qty })
-      .eq('id', rum.id)
-      .eq('stock_quantity', rum.stock_quantity)
-      .select('id')
-
-    if (stockError || !updated || updated.length === 0) {
+    try {
+      await adminAction({
+        action: 'recordInPersonSale',
+        rumId: rum.id,
+        quantity: qty,
+        totalPence: Math.round(total * 100),
+        paymentMethod: salePayment,
+        notes: saleNotes || null,
+      })
+    } catch (e: any) {
       setSaleSaving(false)
-      alert('Stock update failed, sale NOT recorded. Refresh and try again.' + (stockError ? '\n' + stockError.message : ''))
-      return
-    }
-
-    const { error: orderError } = await supabase.from('orders').insert({
-      email: 'in-person@cane-compass.co.uk',
-      items: [{ name: rum.name, price: unitPrice, quantity: qty }],
-      subtotal_pence: totalPence,
-      delivery_pence: 0,
-      total_pence: totalPence,
-      stripe_session_id: null,
-      status: 'paid',
-      source: 'in_person',
-      payment_method: salePayment,
-      notes: saleNotes || null,
-    })
-
-    if (orderError) {
-      await supabase.from('rums').update({ stock_quantity: rum.stock_quantity }).eq('id', rum.id)
-      setSaleSaving(false)
-      alert('Order insert failed, stock put back. Sale NOT recorded.\n' + orderError.message)
+      alert('Sale NOT recorded.\n' + e.message)
       return
     }
 
@@ -119,54 +123,38 @@ export default function Admin() {
   }
 
 
-  const checkPassword = () => {
-    // Change this to your own password - we'll move it to Vercel env next
-    if (password === process.env.NEXT_PUBLIC_ADMIN_PASSWORD) {
-      setUnlocked(true)
-    } else {
+  const checkPassword = async () => {
+    const res = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    })
+    if (!res.ok) {
       alert('Wrong password')
+      return
     }
+    setPassword('')
+    await loadAll()
   }
 
   const updateOrderStatus = async (order: Order, status: string) => {
-  const { error } = await supabase.from('orders').update({ status }).eq('id', order.id)
-  if (error) {
-    alert('Update failed: ' + error.message)
-    return
+    try {
+      await adminAction({ action: 'updateOrderStatus', orderId: order.id, status })
+    } catch (e: any) {
+      alert('Update failed: ' + e.message)
+      return
+    }
+    loadAll()
   }
 
-  // Send the email that matches the new status
-  try {
-    if (status === 'shipped' && order.email) {
-      await fetch('/api/order-shipped', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: order.email, orderId: order.id }),
-      })
+  const resendOrderEmail = async (order: Order, type: 'confirmation' | 'shipped' | 'delivered') => {
+    try {
+      await adminAction({ action: 'resendOrderEmail', orderId: order.id, type })
+      alert(`Resent ${type} email to ${order.email}`)
+    } catch (e: any) {
+      alert('Resend failed: ' + e.message)
     }
-    if (status === 'delivered' && order.email) {
-      await fetch('/api/order-delivered', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: order.email, orderId: order.id }),
-      })
-    }
-  } catch (e) {
-    console.error('Email failed, but status updated:', e)
   }
-
-  loadAll()
-}
-
-const resendOrderEmail = async (order: Order, type: 'confirmation' | 'shipped' | 'delivered') => {
-  const endpoint = type === 'confirmation' ? '/api/order-confirmation' : type === 'shipped' ? '/api/order-shipped' : '/api/order-delivered'
-  await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: order.email, orderId: order.id, total: order.total, items: order.items }),
-  })
-  alert(`Resent ${type} email to ${order.email}`)
-}
 
 // Helper to turn items JSON into a readable list
 const formatItems = (items: any) => {
@@ -184,21 +172,40 @@ const formatItems = (items: any) => {
 }
 
   const updateRumPrice = async (id: number, price: number) => {
-    await supabase.from('rums').update({ price }).eq('id', id)
+    try {
+      await adminAction({ action: 'updateRumPrice', rumId: id, pricePence: Math.round(price * 100) })
+    } catch (e: any) {
+      alert('Price update failed: ' + e.message)
+    }
+    loadAll()
+  }
+
+  const updateRumStock = async (id: number, stockQuantity: number) => {
+    try {
+      await adminAction({ action: 'updateRumStock', rumId: id, stockQuantity })
+    } catch (e: any) {
+      alert('Stock update failed: ' + e.message)
+    }
     loadAll()
   }
 
   const toggleRumStock = async (rum: Rum) => {
-  const newActive = !rum.is_active
-  const { error } = await supabase.from('rums').update({ 
-    is_active: newActive,
-  }).eq('id', rum.id)
-  if (error) {
-    alert('Update failed: ' + error.message)
-    console.error(error)
+    try {
+      await adminAction({ action: 'toggleRumActive', rumId: rum.id, isActive: !rum.is_active })
+    } catch (e: any) {
+      alert('Update failed: ' + e.message)
+    }
+    loadAll()
   }
-  loadAll()
-}
+
+  if (authChecking) {
+    return (
+      <div style={{ maxWidth: 400, margin: '80px auto', padding: 20, textAlign: 'center' }}>
+        <h1 style={{ fontFamily: 'Cormorant Garamond, serif' }}>Cane Compass Admin</h1>
+        <p>Checking login...</p>
+      </div>
+    )
+  }
 
   if (!unlocked) {
     return (
@@ -335,7 +342,7 @@ const formatItems = (items: any) => {
           <strong>Order #{o.id}</strong>
           <span>{o.created_at ? new Date(o.created_at).toLocaleDateString('en-GB') : ''}</span>
         </div>
-        <p style={{ margin: '8px 0' }}>{o.email} • £{o.total_pence != null ? (Number(o.total_pence) / 100).toFixed(2) : '-'}{o.source === 'in_person' ? ' • In-person · Monzo' : ''}</p>
+        <p style={{ margin: '8px 0' }}>{o.email} • £{o.total_pence != null ? (Number(o.total_pence) / 100).toFixed(2) : '-'}{o.source === 'in_person' ? ` • In-person · ${o.payment_method || 'monzo'}` : ''}</p>
         <p style={{ fontSize: 14, margin: '4px 0', lineHeight: 1.5 }}><strong>Items:</strong> {formatItems(o.items)}</p>
         <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <span style={{ padding: '4px 10px', borderRadius: 20, background: o.status === 'delivered' ? '#d4edda' : o.status === 'shipped' ? '#fff3cd' : '#e8f0fe', fontSize: 13 }}>Status: {o.status || 'paid'}</span>
@@ -361,9 +368,9 @@ const formatItems = (items: any) => {
                 type="number"
                 defaultValue={rum.stock_quantity ?? 0}
                 onBlur={(e) => {
-                const v = parseInt(e.target.value)
-                if (!isNaN(v)) supabase.from('rums').update({ stock_quantity: v }).eq('id', rum.id).then(() => loadAll())
-                 }}
+                  const v = parseInt(e.target.value)
+                  if (!isNaN(v) && v !== rum.stock_quantity) updateRumStock(rum.id, v)
+                }}
                 style={{ width: 60, padding: 8, border: '1px solid #ccc', borderRadius: 8 }}
                 /></label>
               <label>£ <input
@@ -389,7 +396,7 @@ const formatItems = (items: any) => {
         <div>
           {signups.map((s, i) => (
             <div key={i} style={{ borderBottom: '1px solid #eee', padding: '10px 0', display: 'flex', justifyContent: 'space-between' }}>
-              <span>{s.email}</span>
+              <span>{s.first_name ? `${s.first_name} · ` : ''}{s.email}{s.unsubscribed_at ? ' (unsubscribed)' : ''}</span>
               <span style={{ opacity: 0.6, fontSize: 13 }}>{s.created_at ? new Date(s.created_at).toLocaleDateString('en-GB') : ''}</span>
             </div>
           ))}

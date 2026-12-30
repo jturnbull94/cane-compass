@@ -7,12 +7,16 @@ import { supabase } from '../../../lib/supabase'
 type Rum = {
   id: number
   name: string
+  slug: string | null
   island: string | null
   funk: number | null
   sweetness: string | null
   oak: number | null
   abv: number | null
   best_serve: string | null
+  price: number | null
+  price_pence: number | null
+  is_active: boolean | null
 }
 
 type Result = Rum & { score: number }
@@ -28,6 +32,10 @@ export default function Quiz() {
   const [islands, setIslands] = useState<string[]>([])
   const [budget, setBudget] = useState('any')
   const [experience, setExperience] = useState('any')
+  const [saveEmail, setSaveEmail] = useState('')
+  const [marketingConsent, setMarketingConsent] = useState(false)
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [saveMessage, setSaveMessage] = useState('')
 
   useEffect(() => {
     async function load() {
@@ -62,9 +70,47 @@ if (budget === 'over45') filteredScored = filteredScored.filter((r: any) => Numb
 
 // Show top 3, or all 3/3 if there are any
 const top = filteredScored.filter((r) => r.score === 3)
-setResults(top.length > 0 ? top.slice(0, 3) : filteredScored.slice(0, 3))
+const finalResults = top.length > 0 ? top.slice(0, 3) : filteredScored.slice(0, 3)
+setResults(finalResults)
     setHasSearched(true)
+    setSaveStatus('idle')
+    setSaveMessage('')
+    try {
+      localStorage.setItem('cane_quiz_result', JSON.stringify({
+        answers: { island, funk, sweetness, occasion, budget, experience },
+        resultRumIds: finalResults.map((r) => r.id),
+        savedAt: new Date().toISOString(),
+      }))
+    } catch {}
   }
+
+  async function saveResult(e: React.FormEvent) {
+    e.preventDefault()
+    if (results.length === 0) return
+    setSaveStatus('saving')
+    setSaveMessage('')
+    try {
+      const res = await fetch('/api/quiz-result', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: saveEmail,
+          answers: { island, funk, sweetness, occasion, budget, experience },
+          resultRumIds: results.map((r) => r.id),
+          marketingConsent,
+          website: '',
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Could not save your result')
+      setSaveStatus('saved')
+      setSaveMessage('Done — your result is on its way to ' + saveEmail.trim().toLowerCase())
+    } catch (err: any) {
+      setSaveStatus('error')
+      setSaveMessage(err.message || 'Could not save your result')
+    }
+  }
+
 
   const selectStyle = {
     width: '100%',
@@ -182,12 +228,62 @@ setResults(top.length > 0 ? top.slice(0, 3) : filteredScored.slice(0, 3))
                   Sweetness: {rum.sweetness} • Funk: {rum.funk}/5 • ABV: {rum.abv}%
                 </p>
                 {rum.best_serve && <p style={{ fontStyle: 'italic', margin: '4px 0 0' }}>Best for: {rum.best_serve}</p>}
+                {rum.price_pence != null && (
+                  <p style={{ fontSize: 18, fontWeight: 700, margin: '8px 0 0' }}>£{(rum.price_pence / 100).toFixed(2)}</p>
+                )}
+                {rum.slug && (
+                  <p style={{ margin: '8px 0 0' }}>
+                    <a href={`/shop/${rum.slug}`} style={{ color: '#142733', fontWeight: 700 }}>View this rum →</a>
+                  </p>
+                )}
               </div>
             ))}
           </div>
           <p style={{ fontSize: 14, opacity: 0.7, marginTop: 12 }}>
             Showing closest matches for: {island === 'Any' ? 'any island' : island}, funk {funk}, {sweetness} sweetness, for {occasion}.
           </p>
+          {results.length > 0 && (
+            <div className="card" style={{ marginTop: 20 }}>
+              <h3 style={{ fontSize: 22, margin: '0 0 8px' }}>Email me my result</h3>
+              <p style={{ fontSize: 15, opacity: 0.85, margin: '0 0 12px' }}>
+                We&apos;ll send your matches so you can come back to them later.
+              </p>
+              {saveStatus === 'saved' ? (
+                <p style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{saveMessage}</p>
+              ) : (
+                <form onSubmit={saveResult} style={{ display: 'grid', gap: 12 }}>
+                  <input
+                    type="email"
+                    required
+                    value={saveEmail}
+                    onChange={(e) => setSaveEmail(e.target.value)}
+                    placeholder="you@example.co.uk"
+                    style={selectStyle}
+                    aria-label="Email address"
+                  />
+                  <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, lineHeight: 1.5 }}>
+                    <input
+                      type="checkbox"
+                      checked={marketingConsent}
+                      onChange={(e) => setMarketingConsent(e.target.checked)}
+                      style={{ marginTop: 3 }}
+                    />
+                    <span>Also send me occasional emails about new bottles, guides and offers. Optional, untick any time via unsubscribe.</span>
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={saveStatus === 'saving'}
+                    style={{ background: '#142733', color: '#F3EBDD', padding: '14px 28px', borderRadius: 6, fontSize: 16, fontWeight: 700, width: '100%' }}
+                  >
+                    {saveStatus === 'saving' ? 'Sending...' : 'Send my result →'}
+                  </button>
+                  {saveStatus === 'error' && (
+                    <p style={{ color: '#b00020', fontSize: 14, margin: 0 }}>{saveMessage}</p>
+                  )}
+                </form>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -123,7 +123,10 @@ export async function POST(req: Request) {
       try {
         await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://www.cane-compass.co.uk'}/api/order-confirmation`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-cron-secret': process.env.CRON_SECRET || '',
+        },
           body: JSON.stringify({
             email,
             orderId: order.id,

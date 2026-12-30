@@ -3,6 +3,9 @@ import { Resend } from 'resend';
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(req: Request) {
+  if (!process.env.CRON_SECRET || req.headers.get('x-cron-secret') !== process.env.CRON_SECRET) {
+    return Response.json({ error: 'Unauthorised' }, { status: 401 })
+  }
     const { email, firstName } = await req.json();
   const safeFirstName = typeof firstName === 'string'
     ? firstName.trim().replace(/[<>&"']/g, '').slice(0, 40)

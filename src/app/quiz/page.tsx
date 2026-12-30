@@ -266,9 +266,9 @@ setResults(finalResults)
                       type="checkbox"
                       checked={marketingConsent}
                       onChange={(e) => setMarketingConsent(e.target.checked)}
-                      style={{ marginTop: 3 }}
+                      style={{ marginTop: 3, width: 'auto', flexShrink: 0 }}
                     />
-                    <span>Also send me occasional emails about new bottles, guides and offers. Optional, untick any time via unsubscribe.</span>
+                    <span style={{ flex: 1 }}>Also send me occasional emails about new bottles, guides and offers. Optional, untick any time via unsubscribe.</span>
                   </label>
                   <button
                     type="submit"
